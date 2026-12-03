@@ -1,0 +1,36 @@
+{
+    "version": 1,
+    "name": "StageParallaxControls",
+    "maps": [
+        {
+            "name": "Parallax",
+            "id": "2b602c3a-ca31-484d-aed4-892ccfe304b1",
+            "actions": [
+                {
+                    "name": "New action",
+                    "type": "Button",
+                    "id": "0d713bec-ab54-4fa4-80ed-8c5c8da16e6e",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "f04e7226-000b-494c-9f2f-5e72d9dcf48e",
+                    "path": "",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "New action",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
