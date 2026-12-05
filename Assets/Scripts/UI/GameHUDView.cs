@@ -9,8 +9,8 @@ namespace NamoProject
 {
     /// <summary>
     /// Displays the two HUD versions per stage:
-    /// 1) Playing (current level, objective, live progress counter)
-    /// 2) Cleared (stage lore/info + swipe-left prompt to advance)
+    /// 1) Playing (current level, objective) — stays visible even after stage clears
+    /// 2) Cleared (stage lore/info + swipe-left prompt, fades in over the gameplay UI)
     /// </summary>
     public class GameHUDView : MonoBehaviour
     {
@@ -46,7 +46,7 @@ namespace NamoProject
 
             if (clearedCanvasGroup != null)
             {
-                clearedCanvasGroup.alpha = 0f;
+                clearedCanvasGroup.alpha = 1f;
             }
 
             if (config == null)

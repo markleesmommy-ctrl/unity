@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 
 namespace NamoProject
@@ -12,6 +13,9 @@ namespace NamoProject
     /// </summary>
     public abstract class MinigameBase : MonoBehaviour
     {
+        [Header("Stage Progress UI (Inside Stage Prefab)")]
+        [SerializeField] private TMP_Text progressText;
+
         public event Action<int, int> OnProgressChanged;
 
         protected StageConfig Config { get; private set; }
@@ -24,6 +28,11 @@ namespace NamoProject
             Input = input;
             IsPlaying = false;
             OnInitialize();
+
+            if (config != null)
+            {
+                UpdateStageProgressText(0, config.targetCount);
+            }
         }
 
         public async UniTask PlayAsync(CancellationToken ct)
@@ -46,7 +55,22 @@ namespace NamoProject
 
         protected void ReportProgress(int current, int target)
         {
+            UpdateStageProgressText(current, target);
             OnProgressChanged?.Invoke(current, target);
+        }
+
+        private void UpdateStageProgressText(int current, int target)
+        {
+            if (progressText == null)
+            {
+                return;
+            }
+
+            string format = Config != null && !string.IsNullOrEmpty(Config.progressFormat)
+                ? Config.progressFormat
+                : "{0} / {1}";
+
+            progressText.text = string.Format(format, current, target);
         }
     }
 }

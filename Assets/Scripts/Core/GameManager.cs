@@ -149,7 +149,7 @@ namespace NamoProject
                 await activeMinigame.PlayAsync(ct);
             }
 
-            // 4. Stage Cleared Screen -> wait for Swipe Left to continue
+            // 4. Stage Cleared Screen -> keep gameplay UI visible, fade Cleared UI in, wait for Swipe Left
             CurrentState = GameState.StageCleared;
             if (gameHUD != null)
             {

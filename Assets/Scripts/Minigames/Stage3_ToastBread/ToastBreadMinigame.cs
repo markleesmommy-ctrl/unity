@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using PrimeTween;
@@ -12,10 +13,18 @@ namespace NamoProject
         Right
     }
 
+    [Serializable]
+    public struct BreadZoneSprites
+    {
+        public Sprite rawSprite;
+        public Sprite toastedSprite;
+    }
+
     /// <summary>
     /// Stage 3: Single-side bread toasting (15-20s).
-    /// Swaps the bread sprite across 3 horizontal zones (Left / Center / Right) based on cursor X.
-    /// When done, yeets the finished stick off-screen and flies a new stick in using PrimeTween.
+    /// The bread stick follows the cursor (like the shovel in Stage 1) and swaps between
+    /// Left / Center / Right sprites based on horizontal position, shifting from Raw -> Toasted
+    /// as the toast timer progresses. When finished, yeets the stick off-screen and flies a new one in.
     /// </summary>
     public class ToastBreadMinigame : MinigameBase
     {
@@ -26,25 +35,29 @@ namespace NamoProject
         [Tooltip("Optional grill collider. If left empty, toasting ticks whenever the stage is active.")]
         [SerializeField] private Collider2D grillZoneCollider;
 
+        [Header("Cursor Follow")]
+        [SerializeField] private Vector2 cursorOffset = Vector2.zero;
+        [Tooltip("0 = snap immediately to cursor, > 0 = smooth follow speed.")]
+        [SerializeField] private float followSpeed = 20f;
+
         [Header("Toasting Timing")]
         [SerializeField, Range(1f, 30f)] private float toastDuration = 16f;
+        [Tooltip("Normalized toast progress (0..1) at which the bread switches from Raw to Toasted sprite.")]
+        [SerializeField, Range(0.1f, 1f)] private float toastedVisualThreshold = 0.5f;
 
         [Header("3 Horizontal Areas (World X)")]
-        [SerializeField] private float leftThresholdX = -1.2f;
-        [SerializeField] private float rightThresholdX = 1.2f;
-        [Tooltip("Sprites for Left zone ordered from raw -> toasted (supports 1 or multiple browning stages).")]
-        [SerializeField] private Sprite[] leftZoneSprites;
-        [Tooltip("Sprites for Center zone ordered from raw -> toasted.")]
-        [SerializeField] private Sprite[] centerZoneSprites;
-        [Tooltip("Sprites for Right zone ordered from raw -> toasted.")]
-        [SerializeField] private Sprite[] rightZoneSprites;
+        [SerializeField] private float leftThresholdX = -0.75f;
+        [SerializeField] private float rightThresholdX = 0.75f;
+        [SerializeField] private BreadZoneSprites leftZone;
+        [SerializeField] private BreadZoneSprites centerZone;
+        [SerializeField] private BreadZoneSprites rightZone;
 
         [Header("PrimeTween Yeet & Fly-In")]
         [SerializeField] private Vector3 grillRestLocalPos = Vector3.zero;
-        [SerializeField] private Vector3 yeetEndLocalPos = new Vector3(10f, 8f, 0f);
+        [SerializeField] private Vector3 yeetEndOffset = new Vector3(7f, 6f, 0f);
         [SerializeField] private Vector3 yeetSpinEuler = new Vector3(0f, 0f, -540f);
         [SerializeField] private float yeetDuration = 0.55f;
-        [SerializeField] private Vector3 flyInStartLocalPos = new Vector3(-10f, 3f, 0f);
+        [SerializeField] private Vector3 flyInStartLocalPos = new Vector3(-7f, -2f, 0f);
         [SerializeField] private Vector3 flyInStartEuler = new Vector3(0f, 0f, 25f);
         [SerializeField] private float flyInDuration = 0.45f;
 
@@ -105,7 +118,7 @@ namespace NamoProject
                     toastTimer.ResetTimer();
                 }
 
-                // Toast current stick until HoverTimer triggers
+                // Follow cursor & toast current stick until HoverTimer triggers
                 while (!toastCompletedFlag && !ct.IsCancellationRequested)
                 {
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
@@ -116,17 +129,22 @@ namespace NamoProject
                     }
 
                     Vector2 cursorWorldPos = Input.WorldPosition;
+                    float dt = Time.deltaTime;
+
+                    FollowCursor(cursorWorldPos, dt);
+
                     bool isOverGrill = grillZoneCollider == null || grillZoneCollider.OverlapPoint(cursorWorldPos);
+                    toastTimer?.TickHover(isOverGrill, dt);
 
-                    toastTimer?.TickHover(isOverGrill, Time.deltaTime);
-
-                    activeZone = GetHorizontalZone(cursorWorldPos.x);
+                    float stickX = stickTransform != null ? stickTransform.position.x : cursorWorldPos.x;
+                    activeZone = GetHorizontalZone(stickX);
                     float progress = toastTimer != null ? toastTimer.NormalizedProgress : 0f;
                     UpdateBreadVisual(activeZone, progress);
                 }
 
-                // Stick finished -> lock input, yeet it, fly new stick in
+                // Stick finished -> lock input, show toasted visual, yeet it, fly new stick in
                 isInputLocked = true;
+                UpdateBreadVisual(activeZone, 1f);
                 completedSticks++;
                 ReportProgress(completedSticks, targetSticks);
 
@@ -141,19 +159,46 @@ namespace NamoProject
             toastTimer?.ResetTimer();
         }
 
+        private void FollowCursor(Vector2 cursorWorldPos, float deltaTime)
+        {
+            if (stickTransform == null)
+            {
+                return;
+            }
+
+            Vector3 target = new Vector3(
+                cursorWorldPos.x + cursorOffset.x,
+                cursorWorldPos.y + cursorOffset.y,
+                stickTransform.position.z
+            );
+
+            if (followSpeed <= 0f)
+            {
+                stickTransform.position = target;
+            }
+            else
+            {
+                stickTransform.position = Vector3.Lerp(
+                    stickTransform.position,
+                    target,
+                    1f - Mathf.Exp(-followSpeed * deltaTime)
+                );
+            }
+        }
+
         private void HandleToastCompleted()
         {
             toastCompletedFlag = true;
         }
 
-        private BreadHorizontalZone GetHorizontalZone(float cursorWorldX)
+        private BreadHorizontalZone GetHorizontalZone(float worldX)
         {
-            if (cursorWorldX < leftThresholdX)
+            if (worldX < leftThresholdX)
             {
                 return BreadHorizontalZone.Left;
             }
 
-            if (cursorWorldX > rightThresholdX)
+            if (worldX > rightThresholdX)
             {
                 return BreadHorizontalZone.Right;
             }
@@ -168,27 +213,21 @@ namespace NamoProject
                 return;
             }
 
-            Sprite[] zoneSprites = zone switch
+            BreadZoneSprites zoneSprites = zone switch
             {
-                BreadHorizontalZone.Left => leftZoneSprites,
-                BreadHorizontalZone.Right => rightZoneSprites,
-                _ => centerZoneSprites
+                BreadHorizontalZone.Left => leftZone,
+                BreadHorizontalZone.Right => rightZone,
+                _ => centerZone
             };
 
-            if (zoneSprites == null || zoneSprites.Length == 0)
-            {
-                return;
-            }
+            bool isToasted = toastProgress >= toastedVisualThreshold;
+            Sprite targetSprite = isToasted && zoneSprites.toastedSprite != null
+                ? zoneSprites.toastedSprite
+                : zoneSprites.rawSprite;
 
-            int stageIndex = Mathf.Clamp(
-                Mathf.FloorToInt(toastProgress * zoneSprites.Length),
-                0,
-                zoneSprites.Length - 1
-            );
-
-            if (zoneSprites[stageIndex] != null)
+            if (targetSprite != null)
             {
-                breadRenderer.sprite = zoneSprites[stageIndex];
+                breadRenderer.sprite = targetSprite;
             }
         }
 
@@ -199,9 +238,11 @@ namespace NamoProject
                 return;
             }
 
+            Vector3 yeetTarget = stickTransform.localPosition + yeetEndOffset;
+
             // 1. Yeet finished stick off-screen with spin
             await UniTask.WhenAll(
-                Tween.LocalPosition(stickTransform, yeetEndLocalPos, yeetDuration, Ease.InBack)
+                Tween.LocalPosition(stickTransform, yeetTarget, yeetDuration, Ease.InBack)
                     .SetCancellationToken(ct)
                     .ToUniTask(),
                 Tween.LocalEulerAngles(stickTransform, stickTransform.localEulerAngles, yeetSpinEuler, yeetDuration, Ease.InQuad)
