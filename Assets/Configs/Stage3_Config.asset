@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 714449a9014c0694a814aeb126888d66, type: 3}
+  m_Name: Stage3_Config
+  m_EditorClassIdentifier: Assembly-CSharp::NamoProject.StageConfig
+  stageNumber: 3
+  eraTitle: "\u0E22\u0E38\u0E04\u0E1A\u0E23\u0E23\u0E17\u0E31\u0E14\u0E17\u0E2D\u0E07"
+  objectiveText: "\u0E1B\u0E34\u0E49\u0E07\u0E02\u0E19\u0E21\u0E1B\u0E31\u0E07\u0E23\u0E49\u0E32\u0E19\u0E2A\u0E2D\u0E07\u0E19\u0E21\u0E19\u0E31\u0E27
+    5 \u0E44\u0E21\u0E49"
+  progressFormat: '{0} / {1}'
+  targetCount: 5
+  playingUISprite: {fileID: 21300000, guid: c15560756dcff3743949be7d2d6f81a5, type: 3}
+  clearedUISprite: {fileID: 21300000, guid: 1a6a89d1f828a304ebd7c48950063a49, type: 3}
+  tutorialSprite: {fileID: 21300000, guid: 40bdbf66c0a682d4ab74b3f4bcb7932c, type: 3}
+  introTransitionVideo: {fileID: 32900000, guid: 536edc1007f91f443b860980f00bc47c, type: 3}
+  ambienceClip: {fileID: 0}
+  stagePrefab: {fileID: 2471430472526496162, guid: 9e64668088d86e04db6aaeb353507ee3, type: 3}
