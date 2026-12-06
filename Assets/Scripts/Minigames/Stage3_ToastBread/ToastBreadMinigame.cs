@@ -138,6 +138,7 @@ namespace NamoProject
 
                     bool isOverGrill = grillZoneCollider == null || grillZoneCollider.OverlapPoint(cursorWorldPos);
                     toastTimer?.TickHover(isOverGrill, dt);
+                    AudioManager.Instance?.SetLoopSfx(SoundId.Stage3_GrillLoop, isOverGrill);
 
                     float stickX = stickTransform != null ? stickTransform.position.x : cursorWorldPos.x;
                     activeZone = GetHorizontalZone(stickX);
@@ -145,8 +146,10 @@ namespace NamoProject
                     UpdateBreadVisual(activeZone, progress);
                 }
 
-                // Stick finished -> lock input, show toasted visual, yeet it, fly new stick in
+                // Stick finished -> lock input, stop grill loop, play success SFX, yeet it, fly new stick in
                 isInputLocked = true;
+                AudioManager.Instance?.SetLoopSfx(SoundId.Stage3_GrillLoop, false);
+                AudioManager.Instance?.PlaySfx(SoundId.Stage3_ItemSuccess);
                 UpdateBreadVisual(activeZone, 1f);
                 completedSticks++;
                 ReportProgress(completedSticks, targetSticks);
@@ -159,6 +162,7 @@ namespace NamoProject
         protected override void OnStop()
         {
             isInputLocked = true;
+            AudioManager.Instance?.StopLoopSfx();
             toastTimer?.ResetTimer();
         }
 

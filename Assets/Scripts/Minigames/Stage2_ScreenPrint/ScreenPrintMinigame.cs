@@ -168,6 +168,7 @@ namespace NamoProject
                         if (lastEdgeSide != 0)
                         {
                             currentPasses++;
+                            AudioManager.Instance?.PlaySfx(SoundId.Stage2_ScreenerSlide);
                             float alpha = Mathf.Clamp01((float)currentPasses / passesPerShirt);
                             SetShirtArtAlpha(alpha);
                         }
@@ -176,8 +177,9 @@ namespace NamoProject
                     }
                 }
 
-                // Shirt finished -> lock input, fade screener, swap shirt, fade screener back
+                // Shirt finished -> lock input, play success SFX, fade screener, swap shirt, fade screener back
                 isInputLocked = true;
+                AudioManager.Instance?.PlaySfx(SoundId.Stage2_ItemSuccess);
                 completedShirts++;
                 ReportProgress(completedShirts, targetShirts);
 

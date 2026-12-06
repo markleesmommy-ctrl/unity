@@ -22,5 +22,6 @@ MonoBehaviour:
   clearedUISprite: {fileID: 21300000, guid: 1a6a89d1f828a304ebd7c48950063a49, type: 3}
   tutorialSprite: {fileID: 21300000, guid: 40bdbf66c0a682d4ab74b3f4bcb7932c, type: 3}
   introTransitionVideo: {fileID: 32900000, guid: 536edc1007f91f443b860980f00bc47c, type: 3}
-  ambienceClip: {fileID: 0}
+  portalSound: 12
+  ambienceSound: 22
   stagePrefab: {fileID: 2471430472526496162, guid: 9e64668088d86e04db6aaeb353507ee3, type: 3}

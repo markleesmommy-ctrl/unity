@@ -23,7 +23,8 @@ namespace NamoProject
 
         [Header("Media")]
         public VideoClip introTransitionVideo;
-        public AudioClip ambienceClip;
+        public SoundId portalSound = SoundId.None;
+        public SoundId ambienceSound = SoundId.None;
 
         [Header("Minigame Prefab")]
         public MinigameBase stagePrefab;

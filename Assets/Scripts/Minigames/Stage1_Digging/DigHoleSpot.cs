@@ -26,10 +26,6 @@ namespace NamoProject
         [SerializeField] private float minHoleScale = 0.5f;
         [SerializeField] private float maxHoleScale = 1.0f;
 
-        [Header("Audio (Optional)")]
-        [SerializeField] private AudioSource sfxSource;
-        [SerializeField] private AudioClip[] digSfxClips;
-
         private bool pendingDigTrigger;
 
         public int CurrentLevel { get; private set; }
@@ -194,16 +190,7 @@ namespace NamoProject
 
         private void PlayDigSfx()
         {
-            if (sfxSource == null || digSfxClips == null || digSfxClips.Length == 0)
-            {
-                return;
-            }
-
-            AudioClip clip = digSfxClips[Random.Range(0, digSfxClips.Length)];
-            if (clip != null)
-            {
-                sfxSource.PlayOneShot(clip);
-            }
+            AudioManager.Instance?.PlaySfx(SoundId.Stage1_Dig);
         }
     }
 }

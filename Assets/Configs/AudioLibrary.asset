@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0123456789abc01, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::NamoProject.AudioLibrary
+  sounds:
+  - id: 1
+    clips:
+    - {fileID: 8300000, guid: 4feef9429934cb649b2647e14cc3c3fc, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 2
+    clips:
+    - {fileID: 8300000, guid: caff2e3c230cf984eb740ea87cdee02b, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 10
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 11
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 12
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 20
+    clips:
+    - {fileID: 8300000, guid: 5e015dbb5a35c9f4a95681dc49c90e86, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 1
+  - id: 21
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 1
+  - id: 22
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 1
+  - id: 100
+    clips:
+    - {fileID: 8300000, guid: 36fe5d59d6b6ae04981e667aab55764f, type: 3}
+    - {fileID: 8300000, guid: 4d56c058fee6788458f5d35e616fa28f, type: 3}
+    - {fileID: 8300000, guid: 0a2215667eab52349b2fac42c1ec6b12, type: 3}
+    - {fileID: 8300000, guid: 78f60f741f2b86b4c8f0ede82aa57396, type: 3}
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+    loop: 0
+  - id: 101
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 102
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 200
+    clips: []
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+    loop: 0
+  - id: 201
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 300
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 1
+  - id: 301
+    clips: []
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0

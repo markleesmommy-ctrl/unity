@@ -157,6 +157,7 @@ namespace NamoProject
                         }
                     }
 
+                    AudioManager.Instance?.PlaySfx(SoundId.Stage1_SeedSowing);
                     await newlyCompletedHole.PlaySeedSowingAsync(seedSowingVideo, ct);
 
                     completedHoles++;
@@ -221,6 +222,8 @@ namespace NamoProject
             }
 
             await UniTask.WhenAll(prepareTasks);
+
+            AudioManager.Instance?.PlaySfx(SoundId.Stage1_TreeGrowing);
 
             var playTasks = new UniTask[holeSpots.Length];
             for (int i = 0; i < holeSpots.Length; i++)

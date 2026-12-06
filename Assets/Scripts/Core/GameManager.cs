@@ -18,7 +18,7 @@ namespace NamoProject
         [Header("Core Services")]
         [SerializeField] private CursorInputService cursorInput;
         [SerializeField] private VideoOverlayService transitionVideo;
-        [SerializeField] private AudioSource ambienceAudioSource;
+        [SerializeField] private AudioManager audioManager;
 
         [Header("UI Views")]
         [SerializeField] private TitleScreenView titleScreen;
@@ -36,6 +36,7 @@ namespace NamoProject
         [SerializeField] private int debugStartStageIndex = -1;
 
         private MinigameBase activeMinigame;
+        private AudioManager Audio => audioManager != null ? audioManager : AudioManager.Instance;
 
         public GameState CurrentState { get; private set; } = GameState.Title;
         public int CurrentStageIndex { get; private set; } = -1;
@@ -80,7 +81,8 @@ namespace NamoProject
             CurrentState = GameState.Title;
             CurrentStageIndex = -1;
             ClearActiveStage();
-            StopAmbience();
+            Audio?.StopAmbience();
+            Audio?.StopLoopSfx();
 
             gameHUD?.Hide();
             tutorialPanel?.HideImmediate();
@@ -122,6 +124,7 @@ namespace NamoProject
 
             // 1. Transition video covers screen while we swap stage prefab + UI behind it
             CurrentState = GameState.Transitioning;
+            Audio?.PlaySfx(config.portalSound);
             if (transitionVideo != null)
             {
                 await transitionVideo.PlayAndSwapAsync(
@@ -135,8 +138,9 @@ namespace NamoProject
                 SetupStageBehindTransition(config);
             }
 
-            // 2. Tutorial Panel -> wait for cursor movement to dismiss & fade out
+            // 2. Tutorial Panel -> play level entered SFX & wait for cursor movement to dismiss
             CurrentState = GameState.Tutorial;
+            Audio?.PlaySfx(SoundId.LevelEntered);
             if (tutorialPanel != null)
             {
                 await tutorialPanel.WaitDismissAndFadeAsync(cursorInput, ct);
@@ -149,8 +153,9 @@ namespace NamoProject
                 await activeMinigame.PlayAsync(ct);
             }
 
-            // 4. Stage Cleared Screen -> keep gameplay UI visible, fade Cleared UI in, wait for Swipe Left
+            // 4. Stage Cleared Screen -> play cleared SFX, keep gameplay UI visible, fade Cleared UI in
             CurrentState = GameState.StageCleared;
+            Audio?.PlaySfx(SoundId.LevelCleared);
             if (gameHUD != null)
             {
                 await gameHUD.ShowClearedAsync(config, ct);
@@ -168,7 +173,8 @@ namespace NamoProject
             endScreen?.HideImmediate();
             ClearActiveStage();
 
-            PlayAmbience(config.ambienceClip);
+            Audio?.StopLoopSfx();
+            Audio?.PlayAmbience(config.ambienceSound);
 
             if (config.stagePrefab != null)
             {
@@ -189,7 +195,8 @@ namespace NamoProject
         {
             CurrentState = GameState.EndScreen;
             ClearActiveStage();
-            StopAmbience();
+            Audio?.StopAmbience();
+            Audio?.StopLoopSfx();
 
             gameHUD?.Hide();
             tutorialPanel?.HideImmediate();
@@ -225,37 +232,6 @@ namespace NamoProject
             activeMinigame.OnProgressChanged -= HandleMinigameProgress;
             Destroy(activeMinigame.gameObject);
             activeMinigame = null;
-        }
-
-        private void PlayAmbience(AudioClip clip)
-        {
-            if (ambienceAudioSource == null)
-            {
-                return;
-            }
-
-            if (clip == null)
-            {
-                ambienceAudioSource.Stop();
-                ambienceAudioSource.clip = null;
-                return;
-            }
-
-            if (ambienceAudioSource.clip != clip || !ambienceAudioSource.isPlaying)
-            {
-                ambienceAudioSource.clip = clip;
-                ambienceAudioSource.loop = true;
-                ambienceAudioSource.Play();
-            }
-        }
-
-        private void StopAmbience()
-        {
-            if (ambienceAudioSource != null)
-            {
-                ambienceAudioSource.Stop();
-                ambienceAudioSource.clip = null;
-            }
         }
 
         private void HideAllUI()
