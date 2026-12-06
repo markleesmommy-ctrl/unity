@@ -637,7 +637,7 @@ MonoBehaviour:
   grillZoneCollider: {fileID: 3619750868873844002}
   cursorOffset: {x: 0, y: 0}
   followSpeed: 20
-  toastDuration: 16
+  toastDuration: 5
   toastBlendCurve:
     serializedVersion: 2
     m_Curve:
