@@ -120,9 +120,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 419673970697380655}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.0068915724, y: 0.012736402, z: 0.0074443496, w: 0.9998675}
-  m_LocalPosition: {x: 0.343, y: -0.461, z: -8.284}
-  m_LocalScale: {x: 0.0857, y: 0.07166, z: 0.58973}
+  m_LocalRotation: {x: -0.19507597, y: 0.15790902, z: 0.03184004, w: 0.96746904}
+  m_LocalPosition: {x: -2.06, y: -2.897, z: -4.57}
+  m_LocalScale: {x: 0.230336, y: 0.19260067, z: 2.5126717}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 991366860772544639}
@@ -364,10 +364,24 @@ MonoBehaviour:
   screenerCube: {fileID: 7671418566824135272}
   screenerRenderer: {fileID: 9038285569949697497}
   screenerFrameRenderer: {fileID: 0}
-  minX: -0.3
-  maxX: 0.3
+  minX: -1.66
+  maxX: 1.98
+  mapFullScreenToSlideRange: 1
+  slideSensitivity: 1
   screenerFollowSpeed: 20
   passEdgeMargin: 0.25
+  enablePerspectiveRotation: 1
+  baseEulerAngles: {x: -25.5, y: 0, z: 0}
+  maxYawY: 22
+  maxRollZ: 0
+  invertYaw: 0
+  invertRoll: 0
+  applyFaceShading: 1
+  topFaceColor: {r: 0.95, g: 0.85, b: 0.72, a: 1}
+  frontFaceColor: {r: 0.78, g: 0.65, b: 0.5, a: 1}
+  sideFaceColor: {r: 0.55, g: 0.43, b: 0.32, a: 1}
+  farEndTaper: 0.85
+  tableParallaxParent: {fileID: 481400506558680388}
   shirtTransform: {fileID: 4512069650049553076}
   shirtArtRenderer: {fileID: 1935428145777741342}
   passesPerShirt: 5

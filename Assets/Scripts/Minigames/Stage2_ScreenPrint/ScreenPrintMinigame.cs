@@ -7,8 +7,9 @@ namespace NamoProject
 {
     /// <summary>
     /// Stage 2: Screen-print shirts by sliding a 3D cube screener horizontally within [minX, maxX].
-    /// Each full pass increases shirt stripe/art opacity. When complete, fades the screener out,
-    /// slides the finished shirt out, slides a new shirt in, and fades the screener back in.
+    /// Simulates 1-point perspective in an Orthographic camera by rotating/tilting the 3D cube
+    /// (plus per-face vertex shading & subtle far-end taper) as it slides, while staying locked to
+    /// the table's parallax layer.
     /// </summary>
     public class ScreenPrintMinigame : MinigameBase
     {
@@ -20,11 +21,43 @@ namespace NamoProject
         [SerializeField] private MeshRenderer screenerRenderer;
         [Tooltip("Optional 2D frame sprite around the screener that fades alongside the 3D cube.")]
         [SerializeField] private SpriteRenderer screenerFrameRenderer;
-        [SerializeField] private float minX = -2f;
-        [SerializeField] private float maxX = 2f;
+
+        [Header("Slide Range (How Far Left & Right It Slides)")]
+        [Tooltip("Leftmost X position (relative to stage/table) the screener can slide to.")]
+        [SerializeField] private float minX = -1.4f;
+        [Tooltip("Rightmost X position (relative to stage/table) the screener can slide to.")]
+        [SerializeField] private float maxX = 1.4f;
+        [Tooltip("If true, maps full screen width (left -> right) cleanly across [minX, maxX]. If false, follows cursor world X directly.")]
+        [SerializeField] private bool mapFullScreenToSlideRange = true;
+        [Tooltip("Sensitivity multiplier on horizontal cursor travel when not mapping full screen width.")]
+        [SerializeField] private float slideSensitivity = 1f;
         [SerializeField] private float screenerFollowSpeed = 20f;
         [Tooltip("Distance inside minX/maxX required to register reaching an edge.")]
         [SerializeField] private float passEdgeMargin = 0.25f;
+
+        [Header("Orthographic Perspective Tilt")]
+        [SerializeField] private bool enablePerspectiveRotation = true;
+        [Tooltip("Base tilt (Euler degrees) at center X = 0. X pitches the bar toward the tabletop angle.")]
+        [SerializeField] private Vector3 baseEulerAngles = new Vector3(15f, 0f, 0f);
+        [Tooltip("Max Y rotation at the left/right edges so the cube's inner side wall becomes visible.")]
+        [SerializeField] private float maxYawY = 22f;
+        [Tooltip("Max Z tilt at the left/right edges so the bar aligns with the frame's converging side walls.")]
+        [SerializeField] private float maxRollZ = 18f;
+        [SerializeField] private bool invertYaw = false;
+        [SerializeField] private bool invertRoll = false;
+
+        [Header("3D Cube Face Shading & Taper")]
+        [Tooltip("Applies distinct vertex colors per face so the 3D sides read clearly under Sprite-Unlit-Default.")]
+        [SerializeField] private bool applyFaceShading = true;
+        [SerializeField] private Color topFaceColor = new Color(0.95f, 0.85f, 0.72f, 1f);
+        [SerializeField] private Color frontFaceColor = new Color(0.78f, 0.65f, 0.50f, 1f);
+        [SerializeField] private Color sideFaceColor = new Color(0.55f, 0.43f, 0.32f, 1f);
+        [Tooltip("Subtly narrows the far/top end of the cube mesh for 1-point foreshortening (1 = no taper).")]
+        [SerializeField, Range(0.5f, 1f)] private float farEndTaper = 0.85f;
+
+        [Header("Table Parallax Lock")]
+        [Tooltip("Optional parallax ground/table transform (e.g. Foreground_0). Keeps screener & shirt glued to the frame.")]
+        [SerializeField] private Transform tableParallaxParent;
 
         [Header("Shirt & Art")]
         [SerializeField] private Transform shirtTransform;
@@ -36,16 +69,24 @@ namespace NamoProject
         [SerializeField] private float screenerFadeDuration = 0.35f;
         [SerializeField] private float shirtSlideDuration = 0.45f;
         [SerializeField] private float shirtCenterLocalX = 0f;
-        [SerializeField] private float shirtExitLocalX = 12f;
-        [SerializeField] private float shirtEnterLocalX = -12f;
+        [SerializeField] private float shirtExitLocalX = 6f;
+        [SerializeField] private float shirtEnterLocalX = -6f;
 
         private Material screenerMaterialInstance;
+        private Mesh clonedCubeMesh;
         private int materialColorPropId;
         private bool isInputLocked;
+
+        private Transform tableParallaxPivot;
+        private Vector3 tableParallaxInitialPos;
+        private bool hasParallaxAnchor;
 
         protected override void OnInitialize()
         {
             isInputLocked = true;
+
+            SetupTableParallaxPivot();
+            SetupCubeMeshVisuals();
 
             if (screenerRenderer != null)
             {
@@ -57,6 +98,14 @@ namespace NamoProject
                 SetScreenerAlphaImmediate(1f);
             }
 
+            if (screenerCube != null)
+            {
+                Vector3 cubePos = screenerCube.localPosition;
+                cubePos.x = Mathf.Clamp(cubePos.x, minX, maxX);
+                screenerCube.localPosition = cubePos;
+                ApplyPerspectiveRotation(cubePos.x);
+            }
+
             if (shirtTransform != null)
             {
                 Vector3 pos = shirtTransform.localPosition;
@@ -65,6 +114,15 @@ namespace NamoProject
             }
 
             SetShirtArtAlpha(0f);
+        }
+
+        private void LateUpdate()
+        {
+            if (hasParallaxAnchor && tableParallaxPivot != null && tableParallaxParent != null)
+            {
+                Vector3 parallaxDelta = tableParallaxParent.position - tableParallaxInitialPos;
+                tableParallaxPivot.position = transform.position + parallaxDelta;
+            }
         }
 
         protected override async UniTask OnPlayAsync(CancellationToken ct)
@@ -92,13 +150,15 @@ namespace NamoProject
 
                     UpdateScreenerHorizontal(Input.WorldPosition.x, Time.deltaTime);
 
-                    float currentX = screenerCube.position.x;
+                    float currentX = screenerCube.localPosition.x;
+                    float effectiveMargin = Mathf.Min(passEdgeMargin, Mathf.Max(0.01f, (maxX - minX) * 0.45f));
+
                     int currentEdge = 0;
-                    if (currentX <= minX + passEdgeMargin)
+                    if (currentX <= minX + effectiveMargin)
                     {
                         currentEdge = -1;
                     }
-                    else if (currentX >= maxX - passEdgeMargin)
+                    else if (currentX >= maxX - effectiveMargin)
                     {
                         currentEdge = 1;
                     }
@@ -138,19 +198,177 @@ namespace NamoProject
                 Destroy(screenerMaterialInstance);
                 screenerMaterialInstance = null;
             }
+
+            if (clonedCubeMesh != null)
+            {
+                Destroy(clonedCubeMesh);
+                clonedCubeMesh = null;
+            }
+        }
+
+        private void SetupTableParallaxPivot()
+        {
+            if (tableParallaxParent == null || tableParallaxPivot != null)
+            {
+                return;
+            }
+
+            tableParallaxInitialPos = tableParallaxParent.position;
+            hasParallaxAnchor = true;
+
+            var pivotGo = new GameObject("TableParallaxPivot");
+            pivotGo.transform.SetParent(transform, false);
+            pivotGo.transform.localPosition = Vector3.zero;
+            pivotGo.transform.localRotation = Quaternion.identity;
+            pivotGo.transform.localScale = Vector3.one;
+            tableParallaxPivot = pivotGo.transform;
+
+            if (screenerCube != null)
+            {
+                screenerCube.SetParent(tableParallaxPivot, worldPositionStays: true);
+            }
+
+            if (shirtTransform != null)
+            {
+                shirtTransform.SetParent(tableParallaxPivot, worldPositionStays: true);
+            }
+        }
+
+        private void SetupCubeMeshVisuals()
+        {
+            if (screenerCube == null || (!applyFaceShading && Mathf.Approximately(farEndTaper, 1f)))
+            {
+                return;
+            }
+
+            MeshFilter mf = screenerCube.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null)
+            {
+                return;
+            }
+
+            if (clonedCubeMesh != null)
+            {
+                Destroy(clonedCubeMesh);
+            }
+
+            clonedCubeMesh = Instantiate(mf.sharedMesh);
+            clonedCubeMesh.name = mf.sharedMesh.name + "_ScreenerInstance";
+
+            Vector3[] vertices = clonedCubeMesh.vertices;
+            Vector3[] normals = clonedCubeMesh.normals;
+
+            if (farEndTaper < 0.999f)
+            {
+                // Taper along whichever axis is the screener's length (Y if upright, Z if lying into depth)
+                bool taperAlongY = screenerCube.localScale.y >= screenerCube.localScale.z;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    Vector3 v = vertices[i];
+                    bool isFarEnd = taperAlongY ? v.y > 0f : v.z > 0f;
+                    if (isFarEnd)
+                    {
+                        v.x *= farEndTaper;
+                        vertices[i] = v;
+                    }
+                }
+
+                clonedCubeMesh.vertices = vertices;
+                clonedCubeMesh.RecalculateBounds();
+            }
+
+            if (applyFaceShading && normals != null && normals.Length == vertices.Length)
+            {
+                Color[] colors = new Color[vertices.Length];
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    Vector3 n = normals[i];
+                    if (Mathf.Abs(n.x) > 0.5f)
+                    {
+                        colors[i] = sideFaceColor;
+                    }
+                    else if (n.y > 0.5f)
+                    {
+                        colors[i] = topFaceColor;
+                    }
+                    else
+                    {
+                        colors[i] = frontFaceColor;
+                    }
+                }
+
+                clonedCubeMesh.colors = colors;
+            }
+
+            mf.sharedMesh = clonedCubeMesh;
         }
 
         private void UpdateScreenerHorizontal(float cursorWorldX, float deltaTime)
         {
-            float clampedX = Mathf.Clamp(cursorWorldX, minX, maxX);
-            Vector3 pos = screenerCube.position;
+            float targetLocalX;
+            if (mapFullScreenToSlideRange && Input != null && Screen.width > 0)
+            {
+                float normScreenX = Mathf.Clamp01(Input.ScreenPosition.x / Screen.width);
+                targetLocalX = Mathf.Lerp(minX, maxX, normScreenX);
+            }
+            else
+            {
+                float parentWorldX = screenerCube.parent != null ? screenerCube.parent.position.x : 0f;
+                targetLocalX = (cursorWorldX - parentWorldX) * slideSensitivity;
+            }
 
+            float clampedLocalX = Mathf.Clamp(targetLocalX, minX, maxX);
+
+            Vector3 pos = screenerCube.localPosition;
             pos.x = screenerFollowSpeed <= 0f
-                ? clampedX
-                : Mathf.Lerp(pos.x, clampedX, 1f - Mathf.Exp(-screenerFollowSpeed * deltaTime));
+                ? clampedLocalX
+                : Mathf.Lerp(pos.x, clampedLocalX, 1f - Mathf.Exp(-screenerFollowSpeed * deltaTime));
 
             pos.x = Mathf.Clamp(pos.x, minX, maxX);
-            screenerCube.position = pos;
+            screenerCube.localPosition = pos;
+
+            ApplyPerspectiveRotation(pos.x);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (screenerCube == null)
+            {
+                return;
+            }
+
+            Transform space = screenerCube.parent != null ? screenerCube.parent : transform;
+            Vector3 localPos = screenerCube.localPosition;
+            Vector3 leftWorld = space.TransformPoint(new Vector3(minX, localPos.y, localPos.z));
+            Vector3 rightWorld = space.TransformPoint(new Vector3(maxX, localPos.y, localPos.z));
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawLine(leftWorld, rightWorld);
+            Gizmos.DrawWireSphere(leftWorld, 0.08f);
+            Gizmos.DrawWireSphere(rightWorld, 0.08f);
+        }
+
+        private void ApplyPerspectiveRotation(float localX)
+        {
+            if (!enablePerspectiveRotation || screenerCube == null)
+            {
+                return;
+            }
+
+            float normalizedU = !Mathf.Approximately(minX, maxX)
+                ? Mathf.InverseLerp(minX, maxX, localX) * 2f - 1f
+                : 0f;
+
+            float yawSign = invertYaw ? 1f : -1f;
+            float rollSign = invertRoll ? -1f : 1f;
+
+            Vector3 euler = new Vector3(
+                baseEulerAngles.x,
+                baseEulerAngles.y + normalizedU * maxYawY * yawSign,
+                baseEulerAngles.z + normalizedU * maxRollZ * rollSign
+            );
+
+            screenerCube.localRotation = Quaternion.Euler(euler);
         }
 
         private async UniTask SwapShirtSequenceAsync(bool bringNextShirtIn, CancellationToken ct)
