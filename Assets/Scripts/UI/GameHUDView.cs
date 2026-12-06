@@ -108,6 +108,22 @@ namespace NamoProject
             }
         }
 
+        public async UniTask FadeOutClearedAndHideAsync(float duration, CancellationToken ct)
+        {
+            if (playingRoot != null)
+            {
+                playingRoot.SetActive(false);
+            }
+
+            if (clearedCanvasGroup != null && clearedRoot != null && clearedRoot.activeSelf)
+            {
+                await Tween.Alpha(clearedCanvasGroup, clearedCanvasGroup.alpha, 0f, duration, Ease.InOutCubic, useUnscaledTime: true)
+                    .SetCancellationToken(ct);
+            }
+
+            Hide();
+        }
+
         public void Hide()
         {
             if (playingRoot != null)

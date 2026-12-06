@@ -8,7 +8,16 @@ namespace NamoProject
     public class EndScreenView : MonoBehaviour
     {
         [SerializeField] private CanvasGroup canvasGroup;
-        [SerializeField] private float fadeDuration = 0.4f;
+        [SerializeField] private float fadeInDuration = 0.6f;
+        [SerializeField] private float fadeOutDuration = 0.4f;
+
+        private void Awake()
+        {
+            if (canvasGroup == null)
+            {
+                canvasGroup = GetComponent<CanvasGroup>();
+            }
+        }
 
         public void HideImmediate()
         {
@@ -23,12 +32,18 @@ namespace NamoProject
 
         public async UniTask ShowAsync(CancellationToken ct)
         {
-            gameObject.SetActive(true);
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
                 canvasGroup.blocksRaycasts = true;
-                await Tween.Alpha(canvasGroup, 1f, fadeDuration).SetCancellationToken(ct);
+            }
+
+            gameObject.SetActive(true);
+
+            if (canvasGroup != null)
+            {
+                await Tween.Alpha(canvasGroup, 0f, 1f, fadeInDuration, Ease.OutCubic, useUnscaledTime: true)
+                    .SetCancellationToken(ct);
             }
         }
 
@@ -37,7 +52,8 @@ namespace NamoProject
             if (canvasGroup != null)
             {
                 canvasGroup.blocksRaycasts = false;
-                await Tween.Alpha(canvasGroup, 0f, fadeDuration).SetCancellationToken(ct);
+                await Tween.Alpha(canvasGroup, canvasGroup.alpha, 0f, fadeOutDuration, Ease.InCubic, useUnscaledTime: true)
+                    .SetCancellationToken(ct);
             }
 
             gameObject.SetActive(false);

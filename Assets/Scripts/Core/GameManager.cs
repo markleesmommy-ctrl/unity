@@ -194,17 +194,26 @@ namespace NamoProject
         private async UniTask ShowEndScreenAndWaitRestartAsync(CancellationToken ct)
         {
             CurrentState = GameState.EndScreen;
-            ClearActiveStage();
-            Audio?.StopAmbience();
             Audio?.StopLoopSfx();
 
-            gameHUD?.Hide();
+            // Keep Stage 3's background scene visible behind EndScreen, but disable the minigame & its progress text
+            if (activeMinigame != null)
+            {
+                activeMinigame.SetProgressVisible(false);
+                activeMinigame.enabled = false;
+            }
+
             tutorialPanel?.HideImmediate();
 
-            if (endScreen != null)
-            {
-                await endScreen.ShowAsync(ct);
-            }
+            UniTask hideHudTask = gameHUD != null
+                ? gameHUD.FadeOutClearedAndHideAsync(0.45f, ct)
+                : UniTask.CompletedTask;
+
+            UniTask showEndTask = endScreen != null
+                ? endScreen.ShowAsync(ct)
+                : UniTask.CompletedTask;
+
+            await UniTask.WhenAll(hideHudTask, showEndTask);
 
             if (cursorInput != null)
             {

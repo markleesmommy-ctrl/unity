@@ -49,6 +49,14 @@ namespace NamoProject
             }
         }
 
+        public void SetProgressVisible(bool visible)
+        {
+            if (progressText != null)
+            {
+                progressText.gameObject.SetActive(visible);
+            }
+        }
+
         protected abstract void OnInitialize();
         protected abstract UniTask OnPlayAsync(CancellationToken ct);
         protected virtual void OnStop() { }
