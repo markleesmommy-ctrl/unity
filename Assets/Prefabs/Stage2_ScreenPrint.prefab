@@ -120,9 +120,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 419673970697380655}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.19507597, y: 0.15790902, z: 0.03184004, w: 0.96746904}
-  m_LocalPosition: {x: -2.06, y: -2.897, z: -4.57}
-  m_LocalScale: {x: 0.230336, y: 0.19260067, z: 2.5126717}
+  m_LocalRotation: {x: -0.21664259, y: 0.18610407, z: 0.042111054, w: 0.95742255}
+  m_LocalPosition: {x: -2.059999, y: -2.897, z: -4.57}
+  m_LocalScale: {x: 0.23033601, y: 0.19260067, z: 2.3758066}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 991366860772544639}
@@ -366,8 +366,8 @@ MonoBehaviour:
   screenerFrameRenderer: {fileID: 0}
   minX: -1.66
   maxX: 1.98
-  mapFullScreenToSlideRange: 1
-  slideSensitivity: 1
+  mapFullScreenToSlideRange: 0
+  slideSensitivity: 1.5
   screenerFollowSpeed: 20
   passEdgeMargin: 0.25
   enablePerspectiveRotation: 1
