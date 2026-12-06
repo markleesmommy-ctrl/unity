@@ -31,6 +31,8 @@ namespace NamoProject
         [Header("References")]
         [SerializeField] private Transform stickTransform;
         [SerializeField] private SpriteRenderer breadRenderer;
+        [Tooltip("Optional overlay renderer for smoothly blending the toasted sprite. Auto-created as a child of breadRenderer if left empty.")]
+        [SerializeField] private SpriteRenderer toastedOverlayRenderer;
         [SerializeField] private HoverTimer toastTimer;
         [Tooltip("Optional grill collider. If left empty, toasting ticks whenever the stage is active.")]
         [SerializeField] private Collider2D grillZoneCollider;
@@ -42,8 +44,8 @@ namespace NamoProject
 
         [Header("Toasting Timing")]
         [SerializeField, Range(1f, 30f)] private float toastDuration = 16f;
-        [Tooltip("Normalized toast progress (0..1) at which the bread switches from Raw to Toasted sprite.")]
-        [SerializeField, Range(0.1f, 1f)] private float toastedVisualThreshold = 0.5f;
+        [Tooltip("Controls how the toasted sprite alpha blends from 0 -> 1 over the toast duration.")]
+        [SerializeField] private AnimationCurve toastBlendCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
 
         [Header("3 Horizontal Areas (World X)")]
         [SerializeField] private float leftThresholdX = -0.75f;
@@ -82,6 +84,7 @@ namespace NamoProject
                 stickTransform.localEulerAngles = Vector3.zero;
             }
 
+            EnsureToastedOverlay();
             UpdateBreadVisual(BreadHorizontalZone.Center, 0f);
         }
 
@@ -206,12 +209,36 @@ namespace NamoProject
             return BreadHorizontalZone.Center;
         }
 
+        private void EnsureToastedOverlay()
+        {
+            if (toastedOverlayRenderer != null || breadRenderer == null)
+            {
+                return;
+            }
+
+            var overlayGo = new GameObject("ToastedOverlay");
+            overlayGo.transform.SetParent(breadRenderer.transform, false);
+            overlayGo.transform.localPosition = Vector3.zero;
+            overlayGo.transform.localRotation = Quaternion.identity;
+            overlayGo.transform.localScale = Vector3.one;
+
+            toastedOverlayRenderer = overlayGo.AddComponent<SpriteRenderer>();
+            toastedOverlayRenderer.sharedMaterial = breadRenderer.sharedMaterial;
+            toastedOverlayRenderer.sortingLayerID = breadRenderer.sortingLayerID;
+            toastedOverlayRenderer.sortingOrder = breadRenderer.sortingOrder + 1;
+            toastedOverlayRenderer.flipX = breadRenderer.flipX;
+            toastedOverlayRenderer.flipY = breadRenderer.flipY;
+            toastedOverlayRenderer.color = new Color(1f, 1f, 1f, 0f);
+        }
+
         private void UpdateBreadVisual(BreadHorizontalZone zone, float toastProgress)
         {
             if (breadRenderer == null)
             {
                 return;
             }
+
+            EnsureToastedOverlay();
 
             BreadZoneSprites zoneSprites = zone switch
             {
@@ -220,14 +247,26 @@ namespace NamoProject
                 _ => centerZone
             };
 
-            bool isToasted = toastProgress >= toastedVisualThreshold;
-            Sprite targetSprite = isToasted && zoneSprites.toastedSprite != null
-                ? zoneSprites.toastedSprite
-                : zoneSprites.rawSprite;
-
-            if (targetSprite != null)
+            if (zoneSprites.rawSprite != null)
             {
-                breadRenderer.sprite = targetSprite;
+                breadRenderer.sprite = zoneSprites.rawSprite;
+            }
+
+            if (toastedOverlayRenderer != null)
+            {
+                if (zoneSprites.toastedSprite != null)
+                {
+                    toastedOverlayRenderer.sprite = zoneSprites.toastedSprite;
+                }
+
+                float clampedProgress = Mathf.Clamp01(toastProgress);
+                float blendAlpha = toastBlendCurve != null
+                    ? Mathf.Clamp01(toastBlendCurve.Evaluate(clampedProgress))
+                    : clampedProgress;
+
+                Color c = toastedOverlayRenderer.color;
+                c.a = blendAlpha;
+                toastedOverlayRenderer.color = c;
             }
         }
 

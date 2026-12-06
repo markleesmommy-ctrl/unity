@@ -16,6 +16,8 @@ namespace NamoProject
         [Header("Stage 1 References")]
         [SerializeField] private DigHoleSpot[] holeSpots;
         [SerializeField] private ShovelCursor shovelCursor;
+        [Tooltip("Optional parallax ground transform (e.g. 1 foreground_0). Holes attach to it on init so they move in sync with the ground.")]
+        [SerializeField] private Transform holeParallaxParent;
 
         [Header("World-Space Videos")]
         [SerializeField] private VideoClip seedSowingVideo;
@@ -32,7 +34,17 @@ namespace NamoProject
             {
                 for (int i = 0; i < holeSpots.Length; i++)
                 {
-                    holeSpots[i]?.ResetSpot();
+                    if (holeSpots[i] == null)
+                    {
+                        continue;
+                    }
+
+                    if (holeParallaxParent != null && holeSpots[i].transform.parent != holeParallaxParent)
+                    {
+                        holeSpots[i].transform.SetParent(holeParallaxParent, worldPositionStays: true);
+                    }
+
+                    holeSpots[i].ResetSpot();
                 }
             }
 

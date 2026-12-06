@@ -1185,6 +1185,7 @@ MonoBehaviour:
   - {fileID: 3313668964045379296}
   - {fileID: 7964542113081013569}
   shovelCursor: {fileID: 5419910081627077866}
+  holeParallaxParent: {fileID: 7800089250232573273}
   seedSowingVideo: {fileID: 0}
   treeGrowingVideo: {fileID: 0}
   hideShovelDuringVideo: 1
