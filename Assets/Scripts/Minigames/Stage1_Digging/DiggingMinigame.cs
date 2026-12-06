@@ -89,10 +89,9 @@ namespace NamoProject
                 Vector2 cursorWorldPos = Input.WorldPosition;
                 float dt = Time.deltaTime;
 
-                shovelCursor?.FollowCursor(cursorWorldPos, dt);
-
                 bool hoveringAnyHole = false;
                 bool dugThisFrame = false;
+                float maxHoverProgress = 0f;
                 DigHoleSpot newlyCompletedHole = null;
 
                 if (holeSpots != null)
@@ -119,8 +118,16 @@ namespace NamoProject
                                 newlyCompletedHole = spot;
                             }
                         }
+
+                        if (spot.HoverProgress > maxHoverProgress)
+                        {
+                            maxHoverProgress = spot.HoverProgress;
+                        }
                     }
                 }
+
+                shovelCursor?.SetDigProgress(maxHoverProgress);
+                shovelCursor?.FollowCursor(cursorWorldPos, dt);
 
                 // Update shovel state
                 if (dugThisFrame)

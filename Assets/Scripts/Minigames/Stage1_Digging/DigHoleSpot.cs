@@ -30,6 +30,7 @@ namespace NamoProject
 
         public int CurrentLevel { get; private set; }
         public bool IsDug => CurrentLevel >= maxDigLevel;
+        public float HoverProgress => hoverTimer != null ? hoverTimer.NormalizedProgress : 0f;
 
         private void Awake()
         {
