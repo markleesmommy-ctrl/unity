@@ -144,6 +144,7 @@ namespace NamoProject
             UniTask rotateTask = UniTask.CompletedTask;
             if (activeTimeClock != null && activeTimeClock.gameObject.activeSelf)
             {
+                Audio?.PlaySfx(SoundId.ClockRotate);
                 rotateTask = activeTimeClock.RotateToAngleAsync(config.clockTargetAngleZ, ct);
 
                 if (travelStartNormalizedDelay >= 1f)

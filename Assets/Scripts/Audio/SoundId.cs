@@ -13,6 +13,7 @@ namespace NamoProject
         LevelEntered = 1,
         LevelCleared = 2,
         MainMenuBGM = 3,
+        ClockRotate = 4,
 
         // Portals (per stage)
         Portal_Stage1 = 10,

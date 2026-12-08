@@ -34,6 +34,13 @@ MonoBehaviour:
     pitchMin: 1
     pitchMax: 1
     loop: 1
+  - id: 4
+    clips:
+    - {fileID: 8300000, guid: b96483d27fa76344aa89c206261a7e46, type: 3}
+    volume: 0.3
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
   - id: 10
     clips:
     - {fileID: 8300000, guid: 14c2fc76db2306147b20444da892a6ee, type: 3}
