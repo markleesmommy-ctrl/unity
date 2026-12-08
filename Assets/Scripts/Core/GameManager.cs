@@ -30,6 +30,7 @@ namespace NamoProject
         [SerializeField] private float titleSwipeCooldown = 0.4f;
         [SerializeField] private float clearedSwipeCooldown = 0.8f;
         [SerializeField] private float endSwipeCooldown = 0.8f;
+        [SerializeField] private float levelEnteredDelayAfterArrive = 2.5f;
 
         [Header("Debug")]
         [Tooltip("-1 = start normally at Title. 0..N-1 = jump directly into that stage index on play.")]
@@ -81,8 +82,8 @@ namespace NamoProject
             CurrentState = GameState.Title;
             CurrentStageIndex = -1;
             ClearActiveStage();
-            Audio?.StopAmbience();
             Audio?.StopLoopSfx();
+            Audio?.PlayAmbience(SoundId.MainMenuBGM);
 
             gameHUD?.Hide();
             tutorialPanel?.HideImmediate();
@@ -138,9 +139,10 @@ namespace NamoProject
                 SetupStageBehindTransition(config);
             }
 
-            // 2. Tutorial Panel -> play level entered SFX & wait for cursor movement to dismiss
+            // 2. Tutorial Panel -> play portal arrive SFX, then quest-open SFX 2-3s later
             CurrentState = GameState.Tutorial;
-            Audio?.PlaySfx(SoundId.LevelEntered);
+            Audio?.PlaySfx(SoundId.PortalArrive);
+            PlayDelayedSfxAsync(SoundId.LevelEntered, levelEnteredDelayAfterArrive, ct).Forget();
             if (tutorialPanel != null)
             {
                 await tutorialPanel.WaitDismissAndFadeAsync(cursorInput, ct);
@@ -195,6 +197,7 @@ namespace NamoProject
         {
             CurrentState = GameState.EndScreen;
             Audio?.StopLoopSfx();
+            Audio?.PlayAmbience(SoundId.MainMenuBGM);
 
             // Keep Stage 3's background scene visible behind EndScreen, but disable the minigame & its progress text
             if (activeMinigame != null)
@@ -241,6 +244,23 @@ namespace NamoProject
             activeMinigame.OnProgressChanged -= HandleMinigameProgress;
             Destroy(activeMinigame.gameObject);
             activeMinigame = null;
+        }
+
+        private async UniTaskVoid PlayDelayedSfxAsync(SoundId id, float delaySeconds, CancellationToken ct)
+        {
+            try
+            {
+                if (delaySeconds > 0f)
+                {
+                    await UniTask.Delay((int)(delaySeconds * 1000f), ignoreTimeScale: true, cancellationToken: ct);
+                }
+
+                Audio?.PlaySfx(id);
+            }
+            catch (OperationCanceledException)
+            {
+                // Stage or game cancelled before delayed SFX fired
+            }
         }
 
         private void HideAllUI()

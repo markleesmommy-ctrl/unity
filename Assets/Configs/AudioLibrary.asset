@@ -27,20 +27,37 @@ MonoBehaviour:
     pitchMin: 1
     pitchMax: 1
     loop: 0
+  - id: 3
+    clips:
+    - {fileID: 8300000, guid: e3d46e25459b6a148b14f61abec5aca5, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 1
   - id: 10
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 14c2fc76db2306147b20444da892a6ee, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
     loop: 0
   - id: 11
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 14c2fc76db2306147b20444da892a6ee, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
     loop: 0
   - id: 12
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 14c2fc76db2306147b20444da892a6ee, type: 3}
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
+  - id: 13
+    clips:
+    - {fileID: 8300000, guid: a9bb73f9d9502564aa3f1c5f50289d59, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
@@ -53,13 +70,15 @@ MonoBehaviour:
     pitchMax: 1
     loop: 1
   - id: 21
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 648527d7d2f86714da5e82d272aa775d, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
     loop: 1
   - id: 22
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: b77d85a49031c494c8309fa8df84a4d2, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
@@ -75,38 +94,62 @@ MonoBehaviour:
     pitchMax: 1.05
     loop: 0
   - id: 101
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 4d27af230c068ec4789895bc93bf32a8, type: 3}
+    - {fileID: 8300000, guid: d5319fc25a17a8142ae95597108a49ee, type: 3}
+    - {fileID: 8300000, guid: 0508b02f710bc6d4f9117b0ab0ad8978, type: 3}
+    - {fileID: 8300000, guid: e8c833b8ed7393b4db25a3f2bf04f6a4, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
     loop: 0
   - id: 102
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: ad6bc5da268690948a7de9944d386278, type: 3}
+    - {fileID: 8300000, guid: e790b2bd114f36643b5142d07536cfc6, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
     loop: 0
+  - id: 103
+    clips:
+    - {fileID: 8300000, guid: 5f3c39aac273eb842967bed34e9dac14, type: 3}
+    - {fileID: 8300000, guid: 2578a86b0b759554fa9c852a10726071, type: 3}
+    - {fileID: 8300000, guid: a62f7d45270a0024382fa136da0ea434, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    loop: 0
   - id: 200
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a85ebbf93bbfba0419d3f8e6f3530dd7, type: 3}
+    - {fileID: 8300000, guid: 04403101e9d6c134e93ca6abf2a59dd8, type: 3}
+    - {fileID: 8300000, guid: b8326c93ee8a28a49adc8c2cd6215cb2, type: 3}
+    - {fileID: 8300000, guid: 91bbdcf6e1134604cad1faf90725d611, type: 3}
     volume: 1
     pitchMin: 0.95
     pitchMax: 1.05
     loop: 0
   - id: 201
-    clips: []
-    volume: 1
+    clips:
+    - {fileID: 8300000, guid: c0d1398cbd6c71341b29e34f725e5fae, type: 3}
+    - {fileID: 8300000, guid: 3d33c7bfbca53884aacee923bfbab301, type: 3}
+    - {fileID: 8300000, guid: b1782409fc7875d48b4be680e0806e19, type: 3}
+    volume: 0.5
     pitchMin: 1
     pitchMax: 1
     loop: 0
   - id: 300
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 00b1131ca90ac744eb36419d4b5ca3ec, type: 3}
     volume: 1
     pitchMin: 1
     pitchMax: 1
     loop: 1
   - id: 301
-    clips: []
-    volume: 1
+    clips:
+    - {fileID: 8300000, guid: 1f1d668336c2a46448ecc109cd36896f, type: 3}
+    volume: 0.2
     pitchMin: 1
     pitchMax: 1
     loop: 0

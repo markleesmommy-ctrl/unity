@@ -168,6 +168,7 @@ namespace NamoProject
                     await newlyCompletedHole.PlaySeedSowingAsync(seedSowingVideo, ct);
 
                     completedHoles++;
+                    AudioManager.Instance?.PlaySfx(SoundId.Stage1_ItemSuccess);
                     ReportProgress(completedHoles, targetHoles);
 
                     if (completedHoles < targetHoles)
