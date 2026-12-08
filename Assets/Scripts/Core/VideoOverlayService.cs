@@ -22,8 +22,12 @@ namespace NamoProject
         [Header("Settings")]
         [SerializeField] private float fadeInDuration = 0.25f;
         [SerializeField] private float fadeOutDuration = 0.35f;
+        [SerializeField] private Ease fadeOutEase = Ease.OutCubic;
         [SerializeField] private int fallbackWidth = 1080;
         [SerializeField] private int fallbackHeight = 1920;
+
+        public float FadeOutDuration => fadeOutDuration;
+        public Ease FadeOutEase => fadeOutEase;
 
         private RenderTexture runtimeTexture;
 
@@ -49,7 +53,12 @@ namespace NamoProject
             ReleaseRuntimeTexture();
         }
 
-        public async UniTask PlayAndSwapAsync(VideoClip clip, Action onScreenCovered, CancellationToken ct)
+        public async UniTask PlayAndSwapAsync(
+            VideoClip clip,
+            Action onScreenCovered,
+            CancellationToken ct,
+            Action onVideoStarted = null,
+            Action onVideoFinished = null)
         {
             if (overlayGroup != null)
             {
@@ -60,16 +69,20 @@ namespace NamoProject
             // Fallback fade if no video clip is assigned yet
             if (clip == null || videoPlayer == null)
             {
+                onVideoStarted?.Invoke();
+
                 if (overlayGroup != null)
                 {
                     await Tween.Alpha(overlayGroup, 1f, fadeInDuration).SetCancellationToken(ct);
                 }
 
                 onScreenCovered?.Invoke();
+                onVideoFinished?.Invoke();
 
                 if (overlayGroup != null)
                 {
-                    await Tween.Alpha(overlayGroup, 0f, fadeOutDuration).SetCancellationToken(ct);
+                    await Tween.Alpha(overlayGroup, overlayGroup.alpha, 0f, fadeOutDuration, fadeOutEase, useUnscaledTime: true)
+                        .SetCancellationToken(ct);
                     overlayGroup.blocksRaycasts = false;
                 }
 
@@ -104,6 +117,7 @@ namespace NamoProject
             try
             {
                 videoPlayer.Play();
+                onVideoStarted?.Invoke();
 
                 if (overlayGroup != null)
                 {
@@ -118,9 +132,12 @@ namespace NamoProject
                     await finishedTcs.Task;
                 }
 
+                onVideoFinished?.Invoke();
+
                 if (overlayGroup != null)
                 {
-                    await Tween.Alpha(overlayGroup, 0f, fadeOutDuration).SetCancellationToken(ct);
+                    await Tween.Alpha(overlayGroup, overlayGroup.alpha, 0f, fadeOutDuration, fadeOutEase, useUnscaledTime: true)
+                        .SetCancellationToken(ct);
                 }
             }
             finally

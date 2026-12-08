@@ -57,6 +57,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -88,9 +89,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NamoProject.TimeClockView
   clockRotator: {fileID: 200000000000000102}
   canvasGroup: {fileID: 200000000000000004}
+  clockCanvas: {fileID: 0}
+  travelSortingOrder: 111
   rotateDuration: 0.85
   rotateEase: 30
   fadeDuration: 0.35
+  travelShakeStrength: {x: 14, y: 14, z: 0}
+  travelShakeFrequency: 22
+  travelShakeCycleDuration: 10
 --- !u!1 &200000000000000101
 GameObject:
   m_ObjectHideFlags: 0
@@ -119,8 +125,8 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 200000000000000202}
   - {fileID: 200000000000000302}
+  - {fileID: 200000000000000202}
   m_Father: {fileID: 200000000000000002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}

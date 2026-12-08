@@ -14,19 +14,107 @@ namespace NamoProject
         [Header("References")]
         [SerializeField] private RectTransform clockRotator;
         [SerializeField] private CanvasGroup canvasGroup;
+        [SerializeField] private Canvas clockCanvas;
+
+        [Header("Layering")]
+        [SerializeField] private int travelSortingOrder = 111;
 
         [Header("PrimeTween Timings")]
         [SerializeField] private float rotateDuration = 0.85f;
         [SerializeField] private Ease rotateEase = Ease.OutBounce;
         [SerializeField] private float fadeDuration = 0.35f;
 
+        public float RotateDuration => rotateDuration;
+
+        [Header("PrimeTween Travel Shake")]
+        [SerializeField] private Vector3 travelShakeStrength = new Vector3(14f, 14f, 0f);
+        [SerializeField] private float travelShakeFrequency = 22f;
+        [SerializeField] private float travelShakeCycleDuration = 10f;
+
         private float currentAngleZ;
+        private int defaultSortingOrder = 103;
+        private Vector2 clockRestAnchoredPosition;
+        private bool isShaking;
+        private Tween travelShakeTween;
 
         private void Awake()
         {
             if (canvasGroup == null)
             {
                 canvasGroup = GetComponent<CanvasGroup>();
+            }
+
+            if (clockCanvas == null)
+            {
+                clockCanvas = GetComponent<Canvas>();
+            }
+
+            if (clockCanvas != null)
+            {
+                defaultSortingOrder = clockCanvas.sortingOrder;
+            }
+        }
+
+        private void OnDisable()
+        {
+            StopTravelShake();
+        }
+
+        private void OnDestroy()
+        {
+            StopTravelShake();
+        }
+
+        public void SetAboveTransition(bool above)
+        {
+            if (clockCanvas == null)
+            {
+                clockCanvas = GetComponent<Canvas>();
+            }
+
+            if (clockCanvas != null)
+            {
+                clockCanvas.overrideSorting = true;
+                clockCanvas.sortingOrder = above ? travelSortingOrder : defaultSortingOrder;
+            }
+        }
+
+        public void StartTravelShake()
+        {
+            if (clockRotator == null)
+            {
+                return;
+            }
+
+            StopTravelShake();
+            clockRestAnchoredPosition = clockRotator.anchoredPosition;
+            isShaking = true;
+
+            travelShakeTween = Tween.ShakeLocalPosition(
+                clockRotator,
+                strength: travelShakeStrength,
+                duration: travelShakeCycleDuration,
+                frequency: travelShakeFrequency,
+                enableFalloff: false,
+                cycles: -1,
+                useUnscaledTime: true
+            );
+        }
+
+        public void StopTravelShake()
+        {
+            if (travelShakeTween.isAlive)
+            {
+                travelShakeTween.Stop();
+            }
+
+            if (isShaking)
+            {
+                isShaking = false;
+                if (clockRotator != null)
+                {
+                    clockRotator.anchoredPosition = clockRestAnchoredPosition;
+                }
             }
         }
 
@@ -92,6 +180,9 @@ namespace NamoProject
 
         public void HideImmediate()
         {
+            StopTravelShake();
+            SetAboveTransition(false);
+
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
@@ -100,11 +191,16 @@ namespace NamoProject
             gameObject.SetActive(false);
         }
 
-        public async UniTask HideAsync(CancellationToken ct)
+        public UniTask HideAsync(CancellationToken ct)
+        {
+            return HideAsync(fadeDuration, Ease.InCubic, ct);
+        }
+
+        public async UniTask HideAsync(float duration, Ease ease, CancellationToken ct)
         {
             if (canvasGroup != null && gameObject.activeSelf)
             {
-                await Tween.Alpha(canvasGroup, canvasGroup.alpha, 0f, fadeDuration, Ease.InCubic, useUnscaledTime: true)
+                await Tween.Alpha(canvasGroup, canvasGroup.alpha, 0f, duration, ease, useUnscaledTime: true)
                     .SetCancellationToken(ct);
             }
 

@@ -17,6 +17,7 @@ namespace NamoProject
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioSource ambienceSource;
         [SerializeField] private AudioSource loopSfxSource;
+        [SerializeField] private AudioSource transitionSfxSource;
 
         private SoundId currentAmbienceId = SoundId.None;
         private SoundId currentLoopSfxId = SoundId.None;
@@ -156,6 +157,42 @@ namespace NamoProject
             }
         }
 
+        /// <summary>
+        /// Plays a transition/travel SFX on a dedicated channel so it can be cancelled immediately
+        /// when the travel animation finishes.
+        /// </summary>
+        public void PlayTransitionSfx(SoundId id)
+        {
+            StopTransitionSfx();
+
+            if (id == SoundId.None || library == null || !library.TryGetEntry(id, out SoundEntry entry))
+            {
+                return;
+            }
+
+            AudioClip clip = entry.GetRandomClip();
+            if (clip == null)
+            {
+                return;
+            }
+
+            EnsureSources();
+            transitionSfxSource.clip = clip;
+            transitionSfxSource.volume = entry.volume;
+            transitionSfxSource.pitch = entry.GetRandomPitch();
+            transitionSfxSource.loop = entry.loop;
+            transitionSfxSource.Play();
+        }
+
+        public void StopTransitionSfx()
+        {
+            if (transitionSfxSource != null)
+            {
+                transitionSfxSource.Stop();
+                transitionSfxSource.clip = null;
+            }
+        }
+
         private void EnsureSources()
         {
             if (sfxSource == null)
@@ -171,6 +208,11 @@ namespace NamoProject
             if (loopSfxSource == null)
             {
                 loopSfxSource = CreateChildSource("LoopSFX_Source", loop: true);
+            }
+
+            if (transitionSfxSource == null)
+            {
+                transitionSfxSource = CreateChildSource("TransitionSFX_Source", loop: false);
             }
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using PrimeTween;
 using UnityEngine;
 
 namespace NamoProject
@@ -35,6 +36,9 @@ namespace NamoProject
         [SerializeField] private float clearedSwipeCooldown = 0.8f;
         [SerializeField] private float endSwipeCooldown = 0.8f;
         [SerializeField] private float levelEnteredDelayAfterArrive = 2.5f;
+        [Tooltip("Normalized delay (0..1) into the clock rotation before starting the travel animation. 0 = instant on swipe, 1 = after clock finishes rotating.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float travelStartNormalizedDelay = 0.5f;
 
         [Header("Debug")]
         [Tooltip("-1 = start normally at Title. 0..N-1 = jump directly into that stage index on play.")]
@@ -90,6 +94,7 @@ namespace NamoProject
             ClearActiveStage();
             SpawnTitleBackground();
             Audio?.StopLoopSfx();
+            Audio?.StopTransitionSfx();
             Audio?.PlayAmbience(SoundId.MainMenuBGM);
 
             gameHUD?.Hide();
@@ -132,33 +137,118 @@ namespace NamoProject
                 return;
             }
 
-            // 1. Rotate pocket-watch clock to this stage's angle before starting the portal transition
+            // 1. Start rotating the pocket-watch clock to this stage's angle, then wait
+            //    for travelStartNormalizedDelay (0 = instant, 1 = after rotation finishes) before starting travel anim.
             CurrentState = GameState.Transitioning;
             EnsureTimeClock();
+            UniTask rotateTask = UniTask.CompletedTask;
             if (activeTimeClock != null && activeTimeClock.gameObject.activeSelf)
             {
-                await activeTimeClock.RotateToAngleAsync(config.clockTargetAngleZ, ct);
+                rotateTask = activeTimeClock.RotateToAngleAsync(config.clockTargetAngleZ, ct);
+
+                if (travelStartNormalizedDelay >= 1f)
+                {
+                    await rotateTask;
+                    rotateTask = UniTask.CompletedTask;
+                }
+                else if (travelStartNormalizedDelay > 0f)
+                {
+                    float delaySeconds = activeTimeClock.RotateDuration * travelStartNormalizedDelay;
+                    if (delaySeconds > 0f)
+                    {
+                        await UniTask.Delay(TimeSpan.FromSeconds(delaySeconds), ignoreTimeScale: true, cancellationToken: ct);
+                    }
+                }
             }
 
-            // 2. Transition video covers screen while we swap stage prefab + UI behind it
-            Audio?.PlaySfx(config.portalSound);
-            if (transitionVideo != null)
+            // 2. Transition video covers screen while we swap stage prefab + UI behind it.
+            //    Clock stays visible ABOVE the travel animation and starts shaking as soon as the travel anim starts.
+            bool arriveHandled = false;
+            UniTask clockFadeOutTask = UniTask.CompletedTask;
+
+            void HandleTravelStarted()
             {
-                await transitionVideo.PlayAndSwapAsync(
-                    config.introTransitionVideo,
-                    onScreenCovered: () => SetupStageBehindTransition(config),
-                    ct
-                );
-            }
-            else
-            {
-                SetupStageBehindTransition(config);
+                if (activeTimeClock != null)
+                {
+                    if (!activeTimeClock.gameObject.activeSelf)
+                    {
+                        activeTimeClock.ShowImmediate(config.clockTargetAngleZ);
+                    }
+
+                    activeTimeClock.SetAboveTransition(true);
+                    activeTimeClock.StartTravelShake();
+                }
+
+                Audio?.PlayTransitionSfx(config.portalSound);
             }
 
-            // 3. Tutorial Panel -> play portal arrive SFX, then quest-open SFX 2-3s later
+            void HandleTravelFinished()
+            {
+                if (arriveHandled)
+                {
+                    return;
+                }
+
+                arriveHandled = true;
+                Audio?.StopTransitionSfx();
+                Audio?.PlaySfx(SoundId.PortalArrive);
+                PlayDelayedSfxAsync(SoundId.LevelEntered, levelEnteredDelayAfterArrive, ct).Forget();
+
+                if (activeTimeClock != null)
+                {
+                    activeTimeClock.StopTravelShake();
+                    if (transitionVideo != null)
+                    {
+                        clockFadeOutTask = activeTimeClock.HideAsync(
+                            transitionVideo.FadeOutDuration,
+                            transitionVideo.FadeOutEase,
+                            ct
+                        );
+                    }
+                    else
+                    {
+                        clockFadeOutTask = activeTimeClock.HideAsync(ct);
+                    }
+                }
+            }
+
+            try
+            {
+                if (transitionVideo != null)
+                {
+                    await transitionVideo.PlayAndSwapAsync(
+                        config.introTransitionVideo,
+                        onScreenCovered: () => SetupStageBehindTransition(config),
+                        ct,
+                        onVideoStarted: HandleTravelStarted,
+                        onVideoFinished: HandleTravelFinished
+                    );
+                    await UniTask.WhenAll(clockFadeOutTask, rotateTask);
+                }
+                else
+                {
+                    HandleTravelStarted();
+                    SetupStageBehindTransition(config);
+                    HandleTravelFinished();
+                    await UniTask.WhenAll(clockFadeOutTask, rotateTask);
+                }
+            }
+            finally
+            {
+                Audio?.StopTransitionSfx();
+                if (activeTimeClock != null)
+                {
+                    activeTimeClock.StopTravelShake();
+                    activeTimeClock.SetAboveTransition(false);
+                    if (activeTimeClock.gameObject.activeSelf)
+                    {
+                        activeTimeClock.HideImmediate();
+                    }
+                }
+            }
+
+            // 3. Tutorial Panel
             CurrentState = GameState.Tutorial;
-            Audio?.PlaySfx(SoundId.PortalArrive);
-            PlayDelayedSfxAsync(SoundId.LevelEntered, levelEnteredDelayAfterArrive, ct).Forget();
             if (tutorialPanel != null)
             {
                 await tutorialPanel.WaitDismissAndFadeAsync(cursorInput, ct);
@@ -190,7 +280,6 @@ namespace NamoProject
         {
             titleScreen?.HideImmediate();
             endScreen?.HideImmediate();
-            activeTimeClock?.HideImmediate();
             ClearTitleBackground();
             ClearActiveStage();
 
@@ -216,6 +305,7 @@ namespace NamoProject
         {
             CurrentState = GameState.EndScreen;
             Audio?.StopLoopSfx();
+            Audio?.StopTransitionSfx();
             Audio?.PlayAmbience(SoundId.MainMenuBGM);
 
             // Keep Stage 3's background scene visible behind EndScreen, but disable the minigame & its progress text
