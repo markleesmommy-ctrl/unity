@@ -342,7 +342,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b946c3117f17cb44acd11ac0381ff4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseParallax2D
-  moveAmount: 0.14
+  moveAmount: 0.08
   smoothSpeed: 5
 --- !u!1 &100000000000000401
 GameObject:

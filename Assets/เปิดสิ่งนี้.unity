@@ -3942,7 +3942,7 @@ MonoBehaviour:
   targetCamera: {fileID: 519420031}
   worldZPlane: 0
   swipeMinScreenWidthFraction: 0.5
-  swipeMinSpeedScreenWidthPerSec: 0.45
+  swipeMinSpeedScreenWidthPerSec: 3
   swipeResetIdleSeconds: 0.15
 --- !u!4 &2128784928
 Transform:
