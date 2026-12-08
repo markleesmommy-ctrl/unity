@@ -98,14 +98,27 @@ namespace NamoProject
         /// <summary>
         /// Awaits a deliberate leftward cursor swipe (no click needed).
         /// </summary>
-        public async UniTask WaitForSwipeLeftAsync(CancellationToken ct, float cooldownSeconds = 0.5f)
+        public UniTask WaitForSwipeLeftAsync(CancellationToken ct, float cooldownSeconds = 0.5f)
+        {
+            return WaitForHorizontalSwipeAsync(direction: -1, ct, cooldownSeconds);
+        }
+
+        /// <summary>
+        /// Awaits a deliberate rightward cursor swipe (no click needed).
+        /// </summary>
+        public UniTask WaitForSwipeRightAsync(CancellationToken ct, float cooldownSeconds = 0.5f)
+        {
+            return WaitForHorizontalSwipeAsync(direction: 1, ct, cooldownSeconds);
+        }
+
+        private async UniTask WaitForHorizontalSwipeAsync(int direction, CancellationToken ct, float cooldownSeconds)
         {
             if (cooldownSeconds > 0f)
             {
                 await UniTask.Delay((int)(cooldownSeconds * 1000f), ignoreTimeScale: true, cancellationToken: ct);
             }
 
-            float accumulatedLeftPx = 0f;
+            float accumulatedPx = 0f;
             float idleTimer = 0f;
 
             while (!ct.IsCancellationRequested)
@@ -116,19 +129,22 @@ namespace NamoProject
                 float minDistancePx = screenWidth * swipeMinScreenWidthFraction;
                 float minSpeedPx = screenWidth * swipeMinSpeedScreenWidthPerSec;
 
-                if (ScreenDelta.x < -0.5f)
+                float signedDelta = ScreenDelta.x * direction;
+                float signedVelocity = ScreenVelocity.x * direction;
+
+                if (signedDelta > 0.5f)
                 {
-                    accumulatedLeftPx += -ScreenDelta.x;
+                    accumulatedPx += signedDelta;
                     idleTimer = 0f;
 
-                    if (accumulatedLeftPx >= minDistancePx && -ScreenVelocity.x >= minSpeedPx)
+                    if (accumulatedPx >= minDistancePx && signedVelocity >= minSpeedPx)
                     {
                         return;
                     }
                 }
-                else if (ScreenDelta.x > 1f)
+                else if (signedDelta < -1f)
                 {
-                    accumulatedLeftPx = 0f;
+                    accumulatedPx = 0f;
                     idleTimer = 0f;
                 }
                 else
@@ -136,7 +152,7 @@ namespace NamoProject
                     idleTimer += Time.unscaledDeltaTime;
                     if (idleTimer >= swipeResetIdleSeconds)
                     {
-                        accumulatedLeftPx = 0f;
+                        accumulatedPx = 0f;
                     }
                 }
             }

@@ -14,6 +14,7 @@ namespace NamoProject
         [Header("Stage List (Ordered)")]
         [SerializeField] private StageConfig[] stages;
         [SerializeField] private Transform stageContainer;
+        [SerializeField] private GameObject titleBackgroundPrefab;
 
         [Header("Core Services")]
         [SerializeField] private CursorInputService cursorInput;
@@ -21,10 +22,13 @@ namespace NamoProject
         [SerializeField] private AudioManager audioManager;
 
         [Header("UI Views")]
+        [SerializeField] private Transform uiCanvasRoot;
         [SerializeField] private TitleScreenView titleScreen;
         [SerializeField] private GameHUDView gameHUD;
         [SerializeField] private TutorialPanelView tutorialPanel;
         [SerializeField] private EndScreenView endScreen;
+        [SerializeField] private TimeClockView timeClockPrefab;
+        [SerializeField] private float titleClockAngleZ = 0f;
 
         [Header("Navigation Timing")]
         [SerializeField] private float titleSwipeCooldown = 0.4f;
@@ -37,6 +41,8 @@ namespace NamoProject
         [SerializeField] private int debugStartStageIndex = -1;
 
         private MinigameBase activeMinigame;
+        private GameObject activeTitleBackground;
+        private TimeClockView activeTimeClock;
         private AudioManager Audio => audioManager != null ? audioManager : AudioManager.Instance;
 
         public GameState CurrentState { get; private set; } = GameState.Title;
@@ -82,6 +88,7 @@ namespace NamoProject
             CurrentState = GameState.Title;
             CurrentStageIndex = -1;
             ClearActiveStage();
+            SpawnTitleBackground();
             Audio?.StopLoopSfx();
             Audio?.PlayAmbience(SoundId.MainMenuBGM);
 
@@ -89,13 +96,15 @@ namespace NamoProject
             tutorialPanel?.HideImmediate();
             endScreen?.HideImmediate();
 
-            if (titleScreen != null)
-            {
-                await titleScreen.ShowAsync(ct);
-            }
+            EnsureTimeClock();
+
+            UniTask titleTask = titleScreen != null ? titleScreen.ShowAsync(ct) : UniTask.CompletedTask;
+            UniTask clockTask = activeTimeClock != null ? activeTimeClock.ShowAtAngleAsync(titleClockAngleZ, ct) : UniTask.CompletedTask;
+            await UniTask.WhenAll(titleTask, clockTask);
 
             if (cursorInput != null)
             {
+                // Title screen uses Swipe Left
                 await cursorInput.WaitForSwipeLeftAsync(ct, titleSwipeCooldown);
             }
         }
@@ -123,8 +132,15 @@ namespace NamoProject
                 return;
             }
 
-            // 1. Transition video covers screen while we swap stage prefab + UI behind it
+            // 1. Rotate pocket-watch clock to this stage's angle before starting the portal transition
             CurrentState = GameState.Transitioning;
+            EnsureTimeClock();
+            if (activeTimeClock != null && activeTimeClock.gameObject.activeSelf)
+            {
+                await activeTimeClock.RotateToAngleAsync(config.clockTargetAngleZ, ct);
+            }
+
+            // 2. Transition video covers screen while we swap stage prefab + UI behind it
             Audio?.PlaySfx(config.portalSound);
             if (transitionVideo != null)
             {
@@ -139,7 +155,7 @@ namespace NamoProject
                 SetupStageBehindTransition(config);
             }
 
-            // 2. Tutorial Panel -> play portal arrive SFX, then quest-open SFX 2-3s later
+            // 3. Tutorial Panel -> play portal arrive SFX, then quest-open SFX 2-3s later
             CurrentState = GameState.Tutorial;
             Audio?.PlaySfx(SoundId.PortalArrive);
             PlayDelayedSfxAsync(SoundId.LevelEntered, levelEnteredDelayAfterArrive, ct).Forget();
@@ -148,24 +164,25 @@ namespace NamoProject
                 await tutorialPanel.WaitDismissAndFadeAsync(cursorInput, ct);
             }
 
-            // 3. Active Minigame
+            // 4. Active Minigame
             CurrentState = GameState.Playing;
             if (activeMinigame != null)
             {
                 await activeMinigame.PlayAsync(ct);
             }
 
-            // 4. Stage Cleared Screen -> play cleared SFX, keep gameplay UI visible, fade Cleared UI in
+            // 5. Stage Cleared Screen -> play cleared SFX, fade Cleared UI + bring Clock back, wait for Swipe Right
             CurrentState = GameState.StageCleared;
             Audio?.PlaySfx(SoundId.LevelCleared);
-            if (gameHUD != null)
-            {
-                await gameHUD.ShowClearedAsync(config, ct);
-            }
+
+            UniTask hudClearedTask = gameHUD != null ? gameHUD.ShowClearedAsync(config, ct) : UniTask.CompletedTask;
+            UniTask clockClearedTask = activeTimeClock != null ? activeTimeClock.ShowAtAngleAsync(config.clockTargetAngleZ, ct) : UniTask.CompletedTask;
+            await UniTask.WhenAll(hudClearedTask, clockClearedTask);
 
             if (cursorInput != null)
             {
-                await cursorInput.WaitForSwipeLeftAsync(ct, clearedSwipeCooldown);
+                // Stage Cleared uses Swipe Right
+                await cursorInput.WaitForSwipeRightAsync(ct, clearedSwipeCooldown);
             }
         }
 
@@ -173,6 +190,8 @@ namespace NamoProject
         {
             titleScreen?.HideImmediate();
             endScreen?.HideImmediate();
+            activeTimeClock?.HideImmediate();
+            ClearTitleBackground();
             ClearActiveStage();
 
             Audio?.StopLoopSfx();
@@ -212,15 +231,20 @@ namespace NamoProject
                 ? gameHUD.FadeOutClearedAndHideAsync(0.45f, ct)
                 : UniTask.CompletedTask;
 
+            UniTask hideClockTask = activeTimeClock != null
+                ? activeTimeClock.HideAsync(ct)
+                : UniTask.CompletedTask;
+
             UniTask showEndTask = endScreen != null
                 ? endScreen.ShowAsync(ct)
                 : UniTask.CompletedTask;
 
-            await UniTask.WhenAll(hideHudTask, showEndTask);
+            await UniTask.WhenAll(hideHudTask, hideClockTask, showEndTask);
 
             if (cursorInput != null)
             {
-                await cursorInput.WaitForSwipeLeftAsync(ct, endSwipeCooldown);
+                // End Screen uses Swipe Right
+                await cursorInput.WaitForSwipeRightAsync(ct, endSwipeCooldown);
             }
 
             if (endScreen != null)
@@ -263,12 +287,44 @@ namespace NamoProject
             }
         }
 
+        private void EnsureTimeClock()
+        {
+            if (activeTimeClock != null || timeClockPrefab == null)
+            {
+                return;
+            }
+
+            activeTimeClock = Instantiate(timeClockPrefab, uiCanvasRoot);
+            activeTimeClock.name = "TimeClock";
+            activeTimeClock.HideImmediate();
+        }
+
+        private void SpawnTitleBackground()
+        {
+            ClearTitleBackground();
+            if (titleBackgroundPrefab != null)
+            {
+                activeTitleBackground = Instantiate(titleBackgroundPrefab, stageContainer);
+                activeTitleBackground.name = "TitleBackground";
+            }
+        }
+
+        private void ClearTitleBackground()
+        {
+            if (activeTitleBackground != null)
+            {
+                Destroy(activeTitleBackground);
+                activeTitleBackground = null;
+            }
+        }
+
         private void HideAllUI()
         {
             titleScreen?.HideImmediate();
             gameHUD?.Hide();
             tutorialPanel?.HideImmediate();
             endScreen?.HideImmediate();
+            activeTimeClock?.HideImmediate();
         }
     }
 }

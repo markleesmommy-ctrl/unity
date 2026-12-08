@@ -25,6 +25,7 @@ namespace NamoProject
         [SerializeField] private GameObject clearedRoot;
         [SerializeField] private CanvasGroup clearedCanvasGroup;
         [SerializeField] private Image clearedSpriteImage;
+        [SerializeField] private Image clearedPromptImage;
         [SerializeField] private float clearedFadeInDuration = 0.4f;
 
         private StageConfig activeConfig;
@@ -94,6 +95,11 @@ namespace NamoProject
             if (clearedSpriteImage != null && config != null && config.clearedUISprite != null)
             {
                 clearedSpriteImage.sprite = config.clearedUISprite;
+            }
+
+            if (clearedPromptImage != null && config != null && config.clearedPromptSprite != null)
+            {
+                clearedPromptImage.sprite = config.clearedPromptSprite;
             }
 
             if (clearedRoot != null)

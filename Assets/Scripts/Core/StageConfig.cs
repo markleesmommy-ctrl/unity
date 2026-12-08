@@ -19,9 +19,12 @@ namespace NamoProject
         [Header("UI Sprites")]
         public Sprite playingUISprite;
         public Sprite clearedUISprite;
+        public Sprite clearedPromptSprite;
         public Sprite tutorialSprite;
 
-        [Header("Media")]
+        [Header("Clock & Media")]
+        [Tooltip("Target Z rotation (degrees) the pocket-watch clock rotates to before entering this stage.")]
+        public float clockTargetAngleZ = -90f;
         public VideoClip introTransitionVideo;
         public SoundId portalSound = SoundId.None;
         public SoundId ambienceSound = SoundId.None;

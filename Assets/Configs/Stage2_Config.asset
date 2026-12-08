@@ -20,7 +20,9 @@ MonoBehaviour:
   targetCount: 5
   playingUISprite: {fileID: 21300000, guid: fcdc47fb9501a454eb1480708a334932, type: 3}
   clearedUISprite: {fileID: 21300000, guid: 863ba8da3d200484381367f141c3b114, type: 3}
+  clearedPromptSprite: {fileID: 21300000, guid: 2a5f0924b0c388343bda3b560dfd635e, type: 3}
   tutorialSprite: {fileID: 21300000, guid: de2c0e75fa60b3340b6c3c519b6265e7, type: 3}
+  clockTargetAngleZ: -60
   introTransitionVideo: {fileID: 32900000, guid: 3bab10ae85aa8f549a3200d9dc62ade3, type: 3}
   portalSound: 11
   ambienceSound: 21
