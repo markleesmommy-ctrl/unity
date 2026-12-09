@@ -64,6 +64,8 @@ namespace NamoProject
         [SerializeField] private SpriteRenderer shirtArtRenderer;
         [Min(1)]
         [SerializeField] private int passesPerShirt = 4;
+        [Tooltip("When true, smoothly fades the logo in continuously as the screener slides across each pass instead of stepping only at the edges.")]
+        [SerializeField] private bool smoothLogoReveal = true;
 
         [Header("PrimeTween Timings & Positions")]
         [SerializeField] private float screenerFadeDuration = 0.35f;
@@ -138,6 +140,7 @@ namespace NamoProject
 
                 int currentPasses = 0;
                 int lastEdgeSide = 0; // -1 = left, +1 = right, 0 = none
+                float revealedAlpha = 0f;
 
                 while (currentPasses < passesPerShirt && !ct.IsCancellationRequested)
                 {
@@ -152,13 +155,15 @@ namespace NamoProject
 
                     float currentX = screenerCube.localPosition.x;
                     float effectiveMargin = Mathf.Min(passEdgeMargin, Mathf.Max(0.01f, (maxX - minX) * 0.45f));
+                    float leftEdgeX = minX + effectiveMargin;
+                    float rightEdgeX = maxX - effectiveMargin;
 
                     int currentEdge = 0;
-                    if (currentX <= minX + effectiveMargin)
+                    if (currentX <= leftEdgeX)
                     {
                         currentEdge = -1;
                     }
-                    else if (currentX >= maxX - effectiveMargin)
+                    else if (currentX >= rightEdgeX)
                     {
                         currentEdge = 1;
                     }
@@ -169,13 +174,37 @@ namespace NamoProject
                         {
                             currentPasses++;
                             AudioManager.Instance?.PlaySfx(SoundId.Stage2_ScreenerSlide);
-                            float alpha = Mathf.Clamp01((float)currentPasses / passesPerShirt);
-                            SetShirtArtAlpha(alpha);
                         }
 
                         lastEdgeSide = currentEdge;
                     }
+
+                    float targetAlpha;
+                    if (smoothLogoReveal)
+                    {
+                        float inPassProgress = 0f;
+                        if (currentPasses < passesPerShirt && lastEdgeSide != 0)
+                        {
+                            inPassProgress = lastEdgeSide < 0
+                                ? Mathf.InverseLerp(leftEdgeX, rightEdgeX, currentX)
+                                : Mathf.InverseLerp(rightEdgeX, leftEdgeX, currentX);
+                        }
+
+                        targetAlpha = Mathf.Clamp01((currentPasses + inPassProgress) / passesPerShirt);
+                    }
+                    else
+                    {
+                        targetAlpha = Mathf.Clamp01((float)currentPasses / passesPerShirt);
+                    }
+
+                    if (targetAlpha > revealedAlpha)
+                    {
+                        revealedAlpha = targetAlpha;
+                        SetShirtArtAlpha(revealedAlpha);
+                    }
                 }
+
+                SetShirtArtAlpha(1f);
 
                 // Shirt finished -> lock input, play success SFX, fade screener, swap shirt, fade screener back
                 isInputLocked = true;
