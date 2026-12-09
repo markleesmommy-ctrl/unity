@@ -78,8 +78,14 @@ namespace NamoProject
 
             var preparedTcs = new UniTaskCompletionSource();
             void OnPrepared(VideoPlayer _) => preparedTcs.TrySetResult();
+            void OnError(VideoPlayer _, string message)
+            {
+                Debug.LogError($"[WorldVideoPlayer] Video prepare error on '{name}': {message}");
+                preparedTcs.TrySetResult();
+            }
 
             videoPlayer.prepareCompleted += OnPrepared;
+            videoPlayer.errorReceived += OnError;
             try
             {
                 videoPlayer.Prepare();
@@ -91,6 +97,7 @@ namespace NamoProject
             finally
             {
                 videoPlayer.prepareCompleted -= OnPrepared;
+                videoPlayer.errorReceived -= OnError;
             }
         }
 
@@ -99,7 +106,7 @@ namespace NamoProject
         /// </summary>
         public async UniTask PlayPreparedAsync(CancellationToken ct, bool keepLastFrame = false)
         {
-            if (videoPlayer == null || videoPlayer.clip == null)
+            if (videoPlayer == null || videoPlayer.clip == null || !videoPlayer.isPrepared)
             {
                 return;
             }
@@ -111,8 +118,14 @@ namespace NamoProject
 
             var finishedTcs = new UniTaskCompletionSource();
             void OnLoopPointReached(VideoPlayer _) => finishedTcs.TrySetResult();
+            void OnError(VideoPlayer _, string message)
+            {
+                Debug.LogError($"[WorldVideoPlayer] Video playback error on '{name}': {message}");
+                finishedTcs.TrySetResult();
+            }
 
             videoPlayer.loopPointReached += OnLoopPointReached;
+            videoPlayer.errorReceived += OnError;
             try
             {
                 videoPlayer.Play();
@@ -124,6 +137,7 @@ namespace NamoProject
             finally
             {
                 videoPlayer.loopPointReached -= OnLoopPointReached;
+                videoPlayer.errorReceived -= OnError;
 
                 if (keepLastFrame && !ct.IsCancellationRequested)
                 {
