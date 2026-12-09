@@ -226,7 +226,7 @@ Transform:
   m_GameObject: {fileID: 910000000000000201}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.09, z: 0}
   m_LocalScale: {x: 0.5625, y: 0.5625, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -304,7 +304,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b946c3117f17cb44acd11ac0381ff4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseParallax2D
-  moveAmount: 0.08
+  moveAmount: 0.15
   smoothSpeed: 5
 --- !u!1 &910000000000000501
 GameObject:
@@ -1031,7 +1031,7 @@ Transform:
   m_GameObject: {fileID: 8801592889236326588}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.09, z: 0}
   m_LocalScale: {x: 0.5625, y: 0.5625, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1109,7 +1109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b946c3117f17cb44acd11ac0381ff4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseParallax2D
-  moveAmount: 0.14
+  moveAmount: 0.15
   smoothSpeed: 5
 --- !u!1 &9139020450248497922
 GameObject:
