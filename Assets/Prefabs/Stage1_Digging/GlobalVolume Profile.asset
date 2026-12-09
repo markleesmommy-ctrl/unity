@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ColorAdjustments
   active: 1
   postExposure:
-    m_OverrideState: 0
+    m_OverrideState: 1
     m_Value: 0
   contrast:
     m_OverrideState: 0
     m_Value: 0
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 0.55, b: 0, a: 1}
+    m_Value: {r: 1, g: 0.7218901, b: 0.4666667, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0
@@ -206,7 +206,7 @@ MonoBehaviour:
   hueVsSat:
     m_OverrideState: 1
     m_Value:
-      <length>k__BackingField: 2
+      <length>k__BackingField: 3
       m_Loop: 1
       m_ZeroValue: 0.5
       m_Range: 1
@@ -214,8 +214,17 @@ MonoBehaviour:
         serializedVersion: 2
         m_Curve:
         - serializedVersion: 3
-          time: 0.09667674
-          value: 0.040498435
+          time: 0.1344411
+          value: 0.25545174
+          inSlope: 3.5059192
+          outSlope: 3.5059192
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 0.15558912
+          value: 0.021806836
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -223,8 +232,8 @@ MonoBehaviour:
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
-          time: 0.32930514
-          value: 0.0031152368
+          time: 0.98942596
+          value: 0.0186916
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -292,10 +301,10 @@ MonoBehaviour:
   active: 1
   lift:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 0.8349892, z: 0.750586, w: 0.01038961}
+    m_Value: {x: 1, y: 0.9371576, z: 0.7170396, w: 0.01038961}
   gamma:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 0.8000223, z: 0.6950099, w: 0.08311688}
+    m_Value: {x: 1, y: 0.8810839, z: 0.7019609, w: 0.43636364}
   gain:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 0.5778132, z: 0.2226538, w: -0.23896104}
+    m_Value: {x: 1, y: 0.70856065, z: 0.24631673, w: 0.41558442}

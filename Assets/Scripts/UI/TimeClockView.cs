@@ -13,6 +13,7 @@ namespace NamoProject
     {
         [Header("References")]
         [SerializeField] private RectTransform clockRotator;
+        [SerializeField] private RectTransform clockArmHinge;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private Canvas clockCanvas;
 
@@ -31,11 +32,19 @@ namespace NamoProject
         [SerializeField] private float travelShakeFrequency = 22f;
         [SerializeField] private float travelShakeCycleDuration = 10f;
 
+        [Header("Travel Arm Spin")]
+        [Tooltip("Degrees per second during time travel. Negative = clockwise, positive = counter-clockwise.")]
+        [SerializeField] private float armSpinSpeed = -720f;
+        [Tooltip("Seconds to ramp spin speed up/down when time travel starts or ends.")]
+        [SerializeField] private float armSpinRampDuration = 0.25f;
+
         private float currentAngleZ;
         private int defaultSortingOrder = 103;
         private Vector2 clockRestAnchoredPosition;
         private bool isShaking;
         private Tween travelShakeTween;
+        private bool isArmSpinning;
+        private float currentArmSpinSpeed;
 
         private void Awake()
         {
@@ -55,14 +64,38 @@ namespace NamoProject
             }
         }
 
+        private void Update()
+        {
+            if (clockArmHinge == null)
+            {
+                return;
+            }
+
+            float targetSpeed = isArmSpinning ? armSpinSpeed : 0f;
+            if (!Mathf.Approximately(currentArmSpinSpeed, targetSpeed))
+            {
+                float maxDelta = armSpinRampDuration > 0f
+                    ? Mathf.Abs(armSpinSpeed) / armSpinRampDuration * Time.unscaledDeltaTime
+                    : float.MaxValue;
+                currentArmSpinSpeed = Mathf.MoveTowards(currentArmSpinSpeed, targetSpeed, maxDelta);
+            }
+
+            if (!Mathf.Approximately(currentArmSpinSpeed, 0f))
+            {
+                clockArmHinge.Rotate(0f, 0f, currentArmSpinSpeed * Time.unscaledDeltaTime, Space.Self);
+            }
+        }
+
         private void OnDisable()
         {
             StopTravelShake();
+            StopArmSpin(immediate: true);
         }
 
         private void OnDestroy()
         {
             StopTravelShake();
+            StopArmSpin(immediate: true);
         }
 
         public void SetAboveTransition(bool above)
@@ -81,12 +114,14 @@ namespace NamoProject
 
         public void StartTravelShake()
         {
+            StartArmSpin();
+
             if (clockRotator == null)
             {
                 return;
             }
 
-            StopTravelShake();
+            StopShakeOnly();
             clockRestAnchoredPosition = clockRotator.anchoredPosition;
             isShaking = true;
 
@@ -102,6 +137,26 @@ namespace NamoProject
         }
 
         public void StopTravelShake()
+        {
+            StopShakeOnly();
+            StopArmSpin(immediate: false);
+        }
+
+        public void StartArmSpin()
+        {
+            isArmSpinning = true;
+        }
+
+        public void StopArmSpin(bool immediate = false)
+        {
+            isArmSpinning = false;
+            if (immediate)
+            {
+                currentArmSpinSpeed = 0f;
+            }
+        }
+
+        private void StopShakeOnly()
         {
             if (travelShakeTween.isAlive)
             {
@@ -181,6 +236,7 @@ namespace NamoProject
         public void HideImmediate()
         {
             StopTravelShake();
+            StopArmSpin(immediate: true);
             SetAboveTransition(false);
 
             if (canvasGroup != null)

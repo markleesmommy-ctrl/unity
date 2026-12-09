@@ -26,9 +26,9 @@ Transform:
   m_GameObject: {fileID: 287593252899382724}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.03, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 5554397820717806429}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -81,15 +81,15 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 4
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -6925841311888677898, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
+  m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 33.48, y: 11.25}
+  m_Size: {x: 20.48, y: 20.48}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!1 &340911242898321575
@@ -313,7 +313,7 @@ VideoPlayer:
   m_DataSource: 0
   m_TimeUpdateMode: 2
   m_PlaybackSpeed: 1
-  m_AudioOutputMode: 2
+  m_AudioOutputMode: 0
   m_TargetAudioSources:
   - {fileID: 0}
   m_DirectAudioVolumes:
@@ -322,8 +322,8 @@ VideoPlayer:
   m_EnabledAudioTracks: 01
   m_DirectAudioMutes: 00
   m_ControlledAudioTrackCount: 1
-  m_PlayOnAwake: 1
-  m_SkipOnDrop: 1
+  m_PlayOnAwake: 0
+  m_SkipOnDrop: 0
   m_Looping: 0
   m_WaitForFirstFrame: 1
   m_FrameReadyEventEnabled: 0
@@ -694,8 +694,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -3.72, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 1.3, y: 1.3, z: 1.3}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 2966890299787274836}
   - {fileID: 8924900681871340423}
@@ -868,11 +868,11 @@ MonoBehaviour:
   worldVideoPlayer: {fileID: 3586311881209184490}
   maxDigLevel: 3
   levelSprites:
-  - {fileID: -6925841311888677898, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
-  - {fileID: -3477815718320927742, guid: 7904a478082b293439a055dc73a91bc0, type: 3}
-  - {fileID: 4481828833626767649, guid: 12b79d756a7355947bbcb041f71e4ecc, type: 3}
-  minHoleScale: 0.025
-  maxHoleScale: 0.048
+  - {fileID: 21300000, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
+  - {fileID: 21300000, guid: 7904a478082b293439a055dc73a91bc0, type: 3}
+  - {fileID: 21300000, guid: 12b79d756a7355947bbcb041f71e4ecc, type: 3}
+  minHoleScale: 0.05
+  maxHoleScale: 0.08
 --- !u!1 &1570423114000054505
 GameObject:
   m_ObjectHideFlags: 0
@@ -948,7 +948,7 @@ Transform:
   m_GameObject: {fileID: 2495733924503126447}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.03, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1011,7 +1011,7 @@ SpriteRenderer:
   m_Size: {x: 33.48, y: 11.25}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!1 &2708829532345463774
@@ -1531,7 +1531,7 @@ VideoPlayer:
   m_DataSource: 0
   m_TimeUpdateMode: 2
   m_PlaybackSpeed: 1
-  m_AudioOutputMode: 2
+  m_AudioOutputMode: 0
   m_TargetAudioSources:
   - {fileID: 0}
   m_DirectAudioVolumes:
@@ -1540,8 +1540,8 @@ VideoPlayer:
   m_EnabledAudioTracks: 01
   m_DirectAudioMutes: 00
   m_ControlledAudioTrackCount: 1
-  m_PlayOnAwake: 1
-  m_SkipOnDrop: 1
+  m_PlayOnAwake: 0
+  m_SkipOnDrop: 0
   m_Looping: 0
   m_WaitForFirstFrame: 1
   m_FrameReadyEventEnabled: 0
@@ -1606,7 +1606,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -1.95, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.15, y: 1.15, z: 1.15}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5652355506638221850}
@@ -1780,11 +1780,11 @@ MonoBehaviour:
   worldVideoPlayer: {fileID: 278620181726031458}
   maxDigLevel: 3
   levelSprites:
-  - {fileID: -6925841311888677898, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
-  - {fileID: -3477815718320927742, guid: 7904a478082b293439a055dc73a91bc0, type: 3}
-  - {fileID: 4481828833626767649, guid: 12b79d756a7355947bbcb041f71e4ecc, type: 3}
-  minHoleScale: 0.025
-  maxHoleScale: 0.048
+  - {fileID: 21300000, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
+  - {fileID: 21300000, guid: 7904a478082b293439a055dc73a91bc0, type: 3}
+  - {fileID: 21300000, guid: 12b79d756a7355947bbcb041f71e4ecc, type: 3}
+  minHoleScale: 0.05
+  maxHoleScale: 0.08
 --- !u!1 &5571917180950888835
 GameObject:
   m_ObjectHideFlags: 0
@@ -1989,11 +1989,11 @@ MonoBehaviour:
   worldVideoPlayer: {fileID: 1758391864853987152}
   maxDigLevel: 3
   levelSprites:
-  - {fileID: -6925841311888677898, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
-  - {fileID: -3477815718320927742, guid: 7904a478082b293439a055dc73a91bc0, type: 3}
-  - {fileID: 4481828833626767649, guid: 12b79d756a7355947bbcb041f71e4ecc, type: 3}
-  minHoleScale: 0.025
-  maxHoleScale: 0.048
+  - {fileID: 21300000, guid: 38cb38ece18efa4439cfd9ac891fb0ab, type: 3}
+  - {fileID: 21300000, guid: 7904a478082b293439a055dc73a91bc0, type: 3}
+  - {fileID: 21300000, guid: 12b79d756a7355947bbcb041f71e4ecc, type: 3}
+  minHoleScale: 0.05
+  maxHoleScale: 0.08
 --- !u!1 &6924517955032154649
 GameObject:
   m_ObjectHideFlags: 0
@@ -2020,7 +2020,7 @@ Transform:
   m_GameObject: {fileID: 6924517955032154649}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.03, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2083,7 +2083,7 @@ SpriteRenderer:
   m_Size: {x: 33.48, y: 11.25}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!1 &7053997873100692357
@@ -2200,7 +2200,7 @@ VideoPlayer:
   m_DataSource: 0
   m_TimeUpdateMode: 2
   m_PlaybackSpeed: 1
-  m_AudioOutputMode: 2
+  m_AudioOutputMode: 0
   m_TargetAudioSources:
   - {fileID: 0}
   m_DirectAudioVolumes:
@@ -2209,8 +2209,8 @@ VideoPlayer:
   m_EnabledAudioTracks: 01
   m_DirectAudioMutes: 00
   m_ControlledAudioTrackCount: 1
-  m_PlayOnAwake: 1
-  m_SkipOnDrop: 1
+  m_PlayOnAwake: 0
+  m_SkipOnDrop: 0
   m_Looping: 0
   m_WaitForFirstFrame: 1
   m_FrameReadyEventEnabled: 0

@@ -22,6 +22,10 @@ namespace NamoProject
         [SerializeField] private string sortingLayerName = "Default";
         [SerializeField] private int sortingOrder = 10;
 
+        [Header("Playback Safety")]
+        [SerializeField] private float prepareTimeoutSeconds = 5f;
+        [SerializeField] private float endGraceTimeoutSeconds = 1.0f;
+
         private void Reset()
         {
             videoPlayer = GetComponent<VideoPlayer>();
@@ -50,9 +54,15 @@ namespace NamoProject
             {
                 videoPlayer.playOnAwake = false;
                 videoPlayer.isLooping = false;
+                videoPlayer.skipOnDrop = false;
+                videoPlayer.waitForFirstFrame = true;
+                videoPlayer.playbackSpeed = 1f;
                 videoPlayer.renderMode = VideoRenderMode.MaterialOverride;
                 videoPlayer.targetMaterialRenderer = quadRenderer;
                 videoPlayer.targetMaterialProperty = texturePropertyName;
+
+                bool hasAudio = videoPlayer.clip != null && videoPlayer.clip.audioTrackCount > 0;
+                videoPlayer.audioOutputMode = hasAudio ? VideoAudioOutputMode.Direct : VideoAudioOutputMode.None;
             }
 
             if (quadRenderer != null)
@@ -72,16 +82,16 @@ namespace NamoProject
                 return;
             }
 
-            ConfigurePlayer();
             videoPlayer.Stop();
             videoPlayer.clip = clip;
+            ConfigurePlayer();
 
-            var preparedTcs = new UniTaskCompletionSource();
-            void OnPrepared(VideoPlayer _) => preparedTcs.TrySetResult();
+            bool isDone = false;
+            void OnPrepared(VideoPlayer _) => isDone = true;
             void OnError(VideoPlayer _, string message)
             {
                 Debug.LogError($"[WorldVideoPlayer] Video prepare error on '{name}': {message}");
-                preparedTcs.TrySetResult();
+                isDone = true;
             }
 
             videoPlayer.prepareCompleted += OnPrepared;
@@ -89,9 +99,16 @@ namespace NamoProject
             try
             {
                 videoPlayer.Prepare();
-                using (ct.Register(() => preparedTcs.TrySetCanceled(ct)))
+                float elapsed = 0f;
+                while (!isDone && !videoPlayer.isPrepared && !ct.IsCancellationRequested)
                 {
-                    await preparedTcs.Task;
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                    elapsed += Time.unscaledDeltaTime;
+                    if (prepareTimeoutSeconds > 0f && elapsed >= prepareTimeoutSeconds)
+                    {
+                        Debug.LogWarning($"[WorldVideoPlayer] Video prepare timed out on '{name}' after {prepareTimeoutSeconds:F1}s.");
+                        break;
+                    }
                 }
             }
             finally
@@ -103,6 +120,7 @@ namespace NamoProject
 
         /// <summary>
         /// Phase 2: Plays an already-prepared clip and awaits completion.
+        /// Guards against Unity WebM/VP8 VideoPlayers that occasionally stop at EOF without firing loopPointReached.
         /// </summary>
         public async UniTask PlayPreparedAsync(CancellationToken ct, bool keepLastFrame = false)
         {
@@ -116,22 +134,80 @@ namespace NamoProject
                 quadRenderer.enabled = true;
             }
 
-            var finishedTcs = new UniTaskCompletionSource();
-            void OnLoopPointReached(VideoPlayer _) => finishedTcs.TrySetResult();
+            bool isFinished = false;
+            void OnLoopPointReached(VideoPlayer _) => isFinished = true;
             void OnError(VideoPlayer _, string message)
             {
                 Debug.LogError($"[WorldVideoPlayer] Video playback error on '{name}': {message}");
-                finishedTcs.TrySetResult();
+                isFinished = true;
             }
 
             videoPlayer.loopPointReached += OnLoopPointReached;
             videoPlayer.errorReceived += OnError;
             try
             {
+                double clipLength = videoPlayer.length > 0.0
+                    ? videoPlayer.length
+                    : (videoPlayer.clip != null ? videoPlayer.clip.length : 0.0);
+                ulong totalFrames = videoPlayer.frameCount > 0
+                    ? videoPlayer.frameCount
+                    : (videoPlayer.clip != null ? videoPlayer.clip.frameCount : 0UL);
+
                 videoPlayer.Play();
-                using (ct.Register(() => finishedTcs.TrySetCanceled(ct)))
+
+                bool hasStartedPlaying = false;
+                float elapsed = 0f;
+                long lastFrame = -1;
+                float stalledNearEndTime = 0f;
+
+                while (!isFinished && !ct.IsCancellationRequested)
                 {
-                    await finishedTcs.Task;
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                    float dt = Time.unscaledDeltaTime;
+                    elapsed += dt;
+
+                    if (videoPlayer.isPlaying)
+                    {
+                        hasStartedPlaying = true;
+                    }
+
+                    // Fallback 1: Player stopped on its own after starting (EOF without loopPointReached)
+                    if (hasStartedPlaying && !videoPlayer.isPlaying)
+                    {
+                        break;
+                    }
+
+                    // Fallback 2: Reached final frame of the clip
+                    if (hasStartedPlaying && totalFrames > 0 && videoPlayer.frame >= (long)totalFrames - 1 && elapsed > 0.25f)
+                    {
+                        await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                        break;
+                    }
+
+                    // Fallback 3: Frame stopped advancing near the end of clip duration
+                    if (clipLength > 0.0 && videoPlayer.time >= clipLength - 0.1)
+                    {
+                        if (videoPlayer.frame == lastFrame)
+                        {
+                            stalledNearEndTime += dt;
+                            if (stalledNearEndTime >= 0.35f)
+                            {
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            stalledNearEndTime = 0f;
+                        }
+                    }
+
+                    lastFrame = videoPlayer.frame;
+
+                    // Fallback 4: Hard safety timeout past clip length
+                    if (clipLength > 0.0 && elapsed >= clipLength + endGraceTimeoutSeconds)
+                    {
+                        break;
+                    }
                 }
             }
             finally

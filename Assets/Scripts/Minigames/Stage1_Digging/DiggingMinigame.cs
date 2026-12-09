@@ -25,10 +25,12 @@ namespace NamoProject
         [SerializeField] private bool hideShovelDuringVideo = true;
 
         private bool isInputLocked;
+        private bool treesGrown;
 
         protected override void OnInitialize()
         {
             isInputLocked = true;
+            treesGrown = false;
 
             if (holeSpots != null)
             {
@@ -192,6 +194,7 @@ namespace NamoProject
             }
 
             await PlayAllTreesSynchronizedAsync(ct);
+            treesGrown = true;
         }
 
         protected override void OnStop()
@@ -199,7 +202,7 @@ namespace NamoProject
             isInputLocked = true;
             ResetAllHoleHovers();
 
-            if (holeSpots != null)
+            if (!treesGrown && holeSpots != null)
             {
                 for (int i = 0; i < holeSpots.Length; i++)
                 {
