@@ -684,7 +684,7 @@ MonoBehaviour:
   shirtArtRenderers:
   - {fileID: 2807300841294128450}
   - {fileID: 5223488659065447093}
-  passesPerShirt: 5
+  passesPerShirt: 4
   smoothLogoReveal: 1
   screenerFadeDuration: 0.35
   shirtSlideDuration: 0.45
