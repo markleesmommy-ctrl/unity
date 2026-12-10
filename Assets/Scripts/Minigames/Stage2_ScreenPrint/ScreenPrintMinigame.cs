@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using PrimeTween;
@@ -19,8 +20,8 @@ namespace NamoProject
         [Header("3D Cube Screener")]
         [SerializeField] private Transform screenerCube;
         [SerializeField] private MeshRenderer screenerRenderer;
-        [Tooltip("Optional 2D frame sprite around the screener that fades alongside the 3D cube.")]
-        [SerializeField] private SpriteRenderer screenerFrameRenderer;
+        [Tooltip("Optional frame renderers (SpriteRenderer or MeshRenderer) that fade out/in together alongside the 3D cube.")]
+        [SerializeField] private List<Renderer> screenerFrameRenderers = new List<Renderer>();
 
         [Header("Slide Range (How Far Left & Right It Slides)")]
         [Tooltip("Leftmost X position (relative to stage/table) the screener can slide to.")]
@@ -61,7 +62,8 @@ namespace NamoProject
 
         [Header("Shirt & Art")]
         [SerializeField] private Transform shirtTransform;
-        [SerializeField] private SpriteRenderer shirtArtRenderer;
+        [Tooltip("Logo / printed-art renderers that fade in together as the player slides across the shirt. If a renderer is also in screenerFrameRenderers, it fades out with the frame and stays hidden until revealed on the next shirt.")]
+        [SerializeField] private List<Renderer> shirtArtRenderers = new List<Renderer>();
         [Min(1)]
         [SerializeField] private int passesPerShirt = 4;
         [Tooltip("When true, smoothly fades the logo in continuously as the screener slides across each pass instead of stepping only at the edges.")]
@@ -74,6 +76,8 @@ namespace NamoProject
         [SerializeField] private float shirtExitLocalX = 6f;
         [SerializeField] private float shirtEnterLocalX = -6f;
 
+        private readonly Dictionary<Renderer, (Material material, int colorPropId)> runtimeMaterials =
+            new Dictionary<Renderer, (Material, int)>();
         private Material screenerMaterialInstance;
         private Mesh clonedCubeMesh;
         private int materialColorPropId;
@@ -97,8 +101,9 @@ namespace NamoProject
                 materialColorPropId = screenerMaterialInstance.HasProperty(BaseColorId)
                     ? BaseColorId
                     : LegacyColorId;
-                SetScreenerAlphaImmediate(1f);
             }
+
+            SetScreenerAlphaImmediate(1f);
 
             if (screenerCube != null)
             {
@@ -230,6 +235,16 @@ namespace NamoProject
                 screenerMaterialInstance = null;
             }
 
+            foreach (var entry in runtimeMaterials.Values)
+            {
+                if (entry.material != null)
+                {
+                    Destroy(entry.material);
+                }
+            }
+
+            runtimeMaterials.Clear();
+
             if (clonedCubeMesh != null)
             {
                 Destroy(clonedCubeMesh);
@@ -263,6 +278,45 @@ namespace NamoProject
             {
                 shirtTransform.SetParent(tableParallaxPivot, worldPositionStays: true);
             }
+
+            if (screenerFrameRenderers != null)
+            {
+                for (int i = 0; i < screenerFrameRenderers.Count; i++)
+                {
+                    Renderer frameRenderer = screenerFrameRenderers[i];
+                    if (frameRenderer != null && ShouldReparentFrameTransform(frameRenderer.transform))
+                    {
+                        frameRenderer.transform.SetParent(tableParallaxPivot, worldPositionStays: true);
+                    }
+                }
+            }
+        }
+
+        private bool ShouldReparentFrameTransform(Transform candidate)
+        {
+            if (candidate == null || candidate == tableParallaxParent || candidate.IsChildOf(tableParallaxPivot))
+            {
+                return false;
+            }
+
+            if (shirtTransform != null && candidate.IsChildOf(shirtTransform))
+            {
+                return false;
+            }
+
+            if (screenerFrameRenderers != null)
+            {
+                for (int i = 0; i < screenerFrameRenderers.Count; i++)
+                {
+                    Renderer other = screenerFrameRenderers[i];
+                    if (other != null && other.transform != candidate && candidate.IsChildOf(other.transform))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private void SetupCubeMeshVisuals()
@@ -437,19 +491,43 @@ namespace NamoProject
 
         private async UniTask FadeScreenerAsync(float targetAlpha, CancellationToken ct)
         {
-            UniTask cubeTask = screenerMaterialInstance != null
-                ? Tween.MaterialAlpha(screenerMaterialInstance, materialColorPropId, targetAlpha, screenerFadeDuration)
-                    .SetCancellationToken(ct)
-                    .ToUniTask()
-                : UniTask.CompletedTask;
+            var fadeTasks = new List<UniTask>();
 
-            UniTask frameTask = screenerFrameRenderer != null
-                ? Tween.Alpha(screenerFrameRenderer, targetAlpha, screenerFadeDuration)
-                    .SetCancellationToken(ct)
-                    .ToUniTask()
-                : UniTask.CompletedTask;
+            if (screenerMaterialInstance != null)
+            {
+                fadeTasks.Add(
+                    Tween.MaterialAlpha(screenerMaterialInstance, materialColorPropId, targetAlpha, screenerFadeDuration)
+                        .SetCancellationToken(ct)
+                        .ToUniTask()
+                );
+            }
 
-            await UniTask.WhenAll(cubeTask, frameTask);
+            if (screenerFrameRenderers != null && screenerFrameRenderers.Count > 0)
+            {
+                var seen = new HashSet<Renderer>();
+                for (int i = 0; i < screenerFrameRenderers.Count; i++)
+                {
+                    Renderer frameRenderer = screenerFrameRenderers[i];
+                    if (frameRenderer == null || !seen.Add(frameRenderer))
+                    {
+                        continue;
+                    }
+
+                    // Renderers shared with shirtArtRenderers (e.g. inked canvas overlay) fade out with the frame
+                    // when hiding, but stay at alpha 0 when the frame reappears for the next shirt.
+                    if (targetAlpha > 0f && IsInShirtArtList(frameRenderer))
+                    {
+                        continue;
+                    }
+
+                    fadeTasks.Add(FadeRendererAsync(frameRenderer, targetAlpha, screenerFadeDuration, ct));
+                }
+            }
+
+            if (fadeTasks.Count > 0)
+            {
+                await UniTask.WhenAll(fadeTasks);
+            }
         }
 
         private void SetScreenerAlphaImmediate(float alpha)
@@ -461,24 +539,104 @@ namespace NamoProject
                 screenerMaterialInstance.SetColor(materialColorPropId, c);
             }
 
-            if (screenerFrameRenderer != null)
+            if (screenerFrameRenderers != null)
             {
-                Color c = screenerFrameRenderer.color;
-                c.a = alpha;
-                screenerFrameRenderer.color = c;
+                for (int i = 0; i < screenerFrameRenderers.Count; i++)
+                {
+                    Renderer frameRenderer = screenerFrameRenderers[i];
+                    if (frameRenderer == null)
+                    {
+                        continue;
+                    }
+
+                    if (alpha > 0f && IsInShirtArtList(frameRenderer))
+                    {
+                        continue;
+                    }
+
+                    SetRendererAlphaImmediate(frameRenderer, alpha);
+                }
             }
         }
 
         private void SetShirtArtAlpha(float alpha)
         {
-            if (shirtArtRenderer == null)
+            if (shirtArtRenderers == null)
             {
                 return;
             }
 
-            Color c = shirtArtRenderer.color;
-            c.a = alpha;
-            shirtArtRenderer.color = c;
+            for (int i = 0; i < shirtArtRenderers.Count; i++)
+            {
+                Renderer artRenderer = shirtArtRenderers[i];
+                if (artRenderer != null)
+                {
+                    SetRendererAlphaImmediate(artRenderer, alpha);
+                }
+            }
+        }
+
+        private bool IsInShirtArtList(Renderer candidate)
+        {
+            return shirtArtRenderers != null && shirtArtRenderers.Contains(candidate);
+        }
+
+        private void SetRendererAlphaImmediate(Renderer targetRenderer, float alpha)
+        {
+            if (targetRenderer is SpriteRenderer spriteRenderer)
+            {
+                Color c = spriteRenderer.color;
+                c.a = alpha;
+                spriteRenderer.color = c;
+                return;
+            }
+
+            var (mat, colorPropId) = GetOrCreateRuntimeMaterial(targetRenderer);
+            if (mat != null && mat.HasProperty(colorPropId))
+            {
+                Color c = mat.GetColor(colorPropId);
+                c.a = alpha;
+                mat.SetColor(colorPropId, c);
+            }
+        }
+
+        private UniTask FadeRendererAsync(Renderer targetRenderer, float targetAlpha, float duration, CancellationToken ct)
+        {
+            if (targetRenderer is SpriteRenderer spriteRenderer)
+            {
+                return Tween.Alpha(spriteRenderer, targetAlpha, duration)
+                    .SetCancellationToken(ct)
+                    .ToUniTask();
+            }
+
+            var (mat, colorPropId) = GetOrCreateRuntimeMaterial(targetRenderer);
+            if (mat != null && mat.HasProperty(colorPropId))
+            {
+                return Tween.MaterialAlpha(mat, colorPropId, targetAlpha, duration)
+                    .SetCancellationToken(ct)
+                    .ToUniTask();
+            }
+
+            return UniTask.CompletedTask;
+        }
+
+        private (Material material, int colorPropId) GetOrCreateRuntimeMaterial(Renderer targetRenderer)
+        {
+            if (targetRenderer == null)
+            {
+                return (null, 0);
+            }
+
+            if (runtimeMaterials.TryGetValue(targetRenderer, out var cached))
+            {
+                return cached;
+            }
+
+            Material instance = targetRenderer.material;
+            int propId = instance != null && instance.HasProperty(BaseColorId) ? BaseColorId : LegacyColorId;
+            var entry = (instance, propId);
+            runtimeMaterials[targetRenderer] = entry;
+            return entry;
         }
     }
 }
